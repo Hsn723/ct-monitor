@@ -4,9 +4,9 @@ go 1.27.0
 
 require (
 	github.com/Hsn723/certspotter-client v1.2.0
-	github.com/aws/aws-sdk-go-v2 v1.48.1
-	github.com/aws/aws-sdk-go-v2/config v1.33.22
-	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.1
+	github.com/aws/aws-sdk-go-v2 v1.48.2
+	github.com/aws/aws-sdk-go-v2/config v1.33.23
+	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.2
 	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6
 	github.com/emersion/go-smtp v0.26.0
 	github.com/gruntwork-io/terratest v1.0.1
@@ -16,7 +16,7 @@ require (
 	github.com/onsi/gomega v1.44.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/sendgrid/sendgrid-go v3.16.1+incompatible
-	github.com/spf13/afero v1.15.0
+	github.com/spf13/afero v1.16.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
@@ -30,41 +30,41 @@ require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.28 // indirect
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.4 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.10 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager v0.5.13 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.13 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.13 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.13 // indirect
-	github.com/aws/aws-sdk-go-v2/service/acm v1.52.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.82.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.92.3 // indirect
-	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.2 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.350.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ecr v1.69.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ecrpublic v1.47.13 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ecs v1.106.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/iam v1.68.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.26 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.14 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery v1.13.13 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.13 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.13 // indirect
-	github.com/aws/aws-sdk-go-v2/service/kms v1.63.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/lambda v1.118.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/rds v1.134.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.14.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sns v1.48.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssm v1.84.1 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.39.6 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.6 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.53.1 // indirect
-	github.com/aws/smithy-go v1.28.10 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
+	github.com/aws/aws-sdk-go-v2/credentials v1.21.5 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.11 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager v0.5.14 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.14 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.14 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.14 // indirect
+	github.com/aws/aws-sdk-go-v2/service/acm v1.52.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/autoscaling v1.82.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.92.4 // indirect
+	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.3 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.350.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ecr v1.69.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ecrpublic v1.47.14 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ecs v1.106.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/iam v1.68.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.27 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.15 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery v1.13.14 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.14 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14 // indirect
+	github.com/aws/aws-sdk-go-v2/service/kms v1.63.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/lambda v1.118.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/rds v1.135.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.14.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sns v1.48.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssm v1.84.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.39.7 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.7 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sts v1.53.2 // indirect
+	github.com/aws/smithy-go v1.28.11 // indirect
 	github.com/boombuler/barcode v1.1.1 // indirect
 	github.com/cpuguy83/go-md2man/v2 v2.0.7 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
@@ -88,7 +88,7 @@ require (
 	github.com/go-openapi/swag/stringutils v0.29.2 // indirect
 	github.com/go-openapi/swag/typeutils v0.29.2 // indirect
 	github.com/go-openapi/swag/yamlutils v0.29.2 // indirect
-	github.com/go-sql-driver/mysql v1.10.2 // indirect
+	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
