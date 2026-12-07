@@ -27,12 +27,18 @@ TBS SHA256: {{.TBSSHA256}}
 
 {{.ProblemReporting}}
 {{end}}`
+
+	defaultScanInterval = 3600
 )
 
 // Config contains the configuration for ct-monitor.
 type Config struct {
-	// Domains is a list of domain configurations.
-	Domains []DomainConfig `mapstructure:"domain"`
+	// AmazonSES represents the mailer configuration for using Amazon Simple Email Service.
+	AmazonSES mailer.AmazonSESMailer `mapstructure:"amazonses"`
+	// Sendgrid represents the mailer configuration for using Sendgrid.
+	Sendgrid mailer.SendgridMailer `mapstructure:"sendgrid"`
+	// MailTemplate represents template strings for emails being sent out.
+	MailTemplate MailTemplate `mapstructure:"mail_template"`
 	// Endpoint is the CertSpotter API endpoint.
 	// This defaults to "https://api.certspotter.com/v1/issuances".
 	Endpoint string `mapstructure:"certspotter_endpoint"`
@@ -43,29 +49,29 @@ type Config struct {
 	AlertConfig AlertConfig `mapstructure:"alert_config"`
 	// PositionConfig represents the configuration for recording log position.
 	PositionConfig PositionConfig `mapstructure:"position_config"`
-	// AmazonSES represents the mailer configuration for using Amazon Simple Email Service.
-	AmazonSES mailer.AmazonSESMailer `mapstructure:"amazonses"`
-	// Sendgrid represents the mailer configuration for using Sendgrid.
-	Sendgrid mailer.SendgridMailer `mapstructure:"sendgrid"`
-	// SMTP represents the mailer configuration for using plain SMTP.
-	SMTP mailer.SMTPMailer `mapstructure:"smtp"`
+	// Domains is a list of domain configurations.
+	Domains []DomainConfig `mapstructure:"domain"`
 	// FilterConfig represent filter plugin configuration.
 	FilterConfig FilterConfig `mapstructure:"filter_config"`
-	// MailTemplate represents template strings for emails being sent out.
-	MailTemplate MailTemplate `mapstructure:"mail_template"`
+	// SMTP represents the mailer configuration for using plain SMTP.
+	SMTP mailer.SMTPMailer `mapstructure:"smtp"`
+	// ScanInterval is the interval in seconds between scans when running in daemon mode.
+	ScanInterval int `mapstructure:"scan_interval"`
+	// Daemon enables daemon mode.
+	Daemon bool `mapstructure:"daemon"`
 }
 
 // DomainConfig contains domain configurations.
 type DomainConfig struct {
 	// Name is the FQDN of the domain to query for.
 	Name string `mapstructure:"name"`
+	// Mailer is the name of the mail provider to use for this domain.
+	// If not provided, the global configuration in alert_config is used.
+	Mailer Mailer `mapstructure:"mailer_config"`
 	// MatchWildcards should be set to true to include wildcards.
 	MatchWildcards bool `mapstructure:"match_wildcards"`
 	// IncludeSubdomains should be set to true if subdomains should also be scanned.
 	IncludeSubdomains bool `mapstructure:"include_subdomains"`
-	// Mailer is the name of the mail provider to use for this domain.
-	// If not provided, the global configuration in alert_config is used.
-	Mailer Mailer `mapstructure:"mailer_config"`
 }
 
 // AlertConfig contains alert configuration.
@@ -115,7 +121,8 @@ func Load(fs afero.Fs, confFile string) (conf *Config, err error) {
 		return nil, err
 	}
 	conf = &Config{
-		Endpoint: defaultCertspotterEndpoint,
+		ScanInterval: defaultScanInterval,
+		Endpoint:     defaultCertspotterEndpoint,
 		AlertConfig: AlertConfig{
 			Mailer: defaultMailer,
 		},

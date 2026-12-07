@@ -3,6 +3,7 @@ package cmd
 import (
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/Hsn723/ct-monitor/config"
 	"github.com/Hsn723/ct-monitor/monitor"
@@ -12,8 +13,8 @@ import (
 
 type app struct {
 	fs         afero.Fs
-	configFile string
 	monitor    monitor.IMonitor
+	configFile string
 }
 
 var (
@@ -41,7 +42,7 @@ func init() {
 	slog.SetDefault(logger)
 }
 
-func (a *app) runRoot(_ *cobra.Command, _ []string) error {
+func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
 	slog.Info("ct-monitor", "version", version, "commit", commit, "date", date, "built_by", builtBy)
 	conf, err := config.Load(a.fs, a.configFile)
 	if err != nil {
@@ -51,7 +52,23 @@ func (a *app) runRoot(_ *cobra.Command, _ []string) error {
 	if a.monitor == nil {
 		a.monitor = monitor.NewMonitor(conf, a.fs)
 	}
-	return a.monitor.Run()
+	if !conf.Daemon {
+		return a.monitor.Run()
+	}
+	slog.Info("running in daemon mode")
+	tick := time.NewTicker(time.Duration(conf.ScanInterval) * time.Second)
+	for {
+		select {
+		case <-cmd.Context().Done():
+			slog.Info("shutting down")
+			return cmd.Context().Err()
+		case <-tick.C:
+			if err := a.monitor.Run(); err != nil {
+				slog.Error("monitor run failed", "error", err.Error())
+			}
+			slog.Info("monitor run completed")
+		}
+	}
 }
 
 // Execute runs the root command.

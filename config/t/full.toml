@@ -1,5 +1,7 @@
 certspotter_endpoint = "dummy.endpoint"
 certspotter_token = "dummy"
+daemon = true
+scan_interval = 1000
 [[domain]]
     name = "example.com"
     match_wildcards = true

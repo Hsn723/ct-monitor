@@ -4,14 +4,17 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/Hsn723/ct-monitor/config"
 	mock_monitor "github.com/Hsn723/ct-monitor/mock/monitor"
 	"github.com/Hsn723/ct-monitor/monitor"
 	"github.com/spf13/afero"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 )
@@ -123,6 +126,24 @@ func TestRunRoot(t *testing.T) {
 			tc.assertErr(t, app.runRoot(nil, nil))
 		})
 	}
+}
+
+func TestRunRootDaemon(t *testing.T) {
+	t.Parallel()
+	fs := afero.NewMemMapFs()
+	err := afero.WriteFile(fs, testConfigFile, []byte("daemon = true\nscan_interval = 5\n"+testBarebonesConfig), 0644)
+	assert.NoError(t, err)
+	mockMonitor := setupMockMonitor(t, []error{}, true)
+	app := &app{
+		fs:         fs,
+		configFile: testConfigFile,
+		monitor:    mockMonitor,
+	}
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(6*time.Second))
+	defer cancel()
+	mockCommand := &cobra.Command{}
+	mockCommand.SetContext(ctx)
+	assert.ErrorIs(t, app.runRoot(mockCommand, nil), context.DeadlineExceeded)
 }
 
 func TestRunRootMonitorInstantiation(t *testing.T) {
