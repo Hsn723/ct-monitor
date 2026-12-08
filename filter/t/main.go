@@ -6,7 +6,7 @@ package main
 import (
 	"log/slog"
 
-	"github.com/Hsn723/certspotter-client/api"
+	api "github.com/Hsn723/ct-monitor/api/v1"
 	"github.com/Hsn723/ct-monitor/filter"
 	"github.com/hashicorp/go-plugin"
 )
