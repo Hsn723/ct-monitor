@@ -3,7 +3,7 @@ package filter
 import (
 	"time"
 
-	"github.com/Hsn723/certspotter-client/api"
+	api "github.com/Hsn723/ct-monitor/api/v1"
 )
 
 const (

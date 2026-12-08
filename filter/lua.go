@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Hsn723/certspotter-client/api"
+	api "github.com/Hsn723/ct-monitor/api/v1"
 	lua "github.com/yuin/gopher-lua"
 )
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Hsn723/certspotter-client/api"
+	api "github.com/Hsn723/ct-monitor/api/v1"
 	"github.com/Hsn723/ct-monitor/config"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/spf13/afero"

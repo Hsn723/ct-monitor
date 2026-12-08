@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	api "github.com/Hsn723/certspotter-client/api"
+	v1 "github.com/Hsn723/ct-monitor/api/v1"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -57,10 +57,10 @@ func (mr *MockICacherMockRecorder) IsCachePopulated(ctx, domain, position any) *
 }
 
 // RetrieveIssuances mocks base method.
-func (m *MockICacher) RetrieveIssuances(ctx context.Context, domain string) ([]api.Issuance, error) {
+func (m *MockICacher) RetrieveIssuances(ctx context.Context, domain string) ([]v1.Issuance, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "RetrieveIssuances", ctx, domain)
-	ret0, _ := ret[0].([]api.Issuance)
+	ret0, _ := ret[0].([]v1.Issuance)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -87,7 +87,7 @@ func (mr *MockICacherMockRecorder) RetrievePosition(ctx, domain any) *gomock.Cal
 }
 
 // SaveIssuances mocks base method.
-func (m *MockICacher) SaveIssuances(ctx context.Context, domain string, issuances []api.Issuance) error {
+func (m *MockICacher) SaveIssuances(ctx context.Context, domain string, issuances []v1.Issuance) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveIssuances", ctx, domain, issuances)
 	ret0, _ := ret[0].(error)
