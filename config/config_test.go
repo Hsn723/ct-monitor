@@ -37,6 +37,8 @@ func TestLoad(t *testing.T) {
 			title: "AllFields",
 			file:  "t/full.toml",
 			expected: &Config{
+				Daemon:       true,
+				ScanInterval: 1000,
 				Domains: []DomainConfig{
 					{
 						Name:           "example.com",
@@ -76,6 +78,7 @@ SHA256: {{.CertSHA256}}
 			title: "Defaults",
 			file:  "t/defaults.toml",
 			expected: &Config{
+				ScanInterval: defaultScanInterval,
 				Domains: []DomainConfig{
 					{
 						Name:           "example.com",
@@ -124,6 +127,7 @@ SHA256: {{.CertSHA256}}
 func TestLoadEnv(t *testing.T) {
 	t.Setenv(certspotterTokenEnv, "dummy-from-env")
 	expected := &Config{
+		ScanInterval: defaultScanInterval,
 		Domains: []DomainConfig{
 			{
 				Name:           "example.com",

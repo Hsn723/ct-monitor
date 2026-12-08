@@ -12,10 +12,10 @@ import (
 
 // AmazonSESMailer represents a mail sender for Amazon SES.
 type AmazonSESMailer struct {
+	Session *sesv2.Client
 	From    string `mapstructure:"from"`
 	To      string `mapstructure:"to"`
 	Region  string `mapstructure:"region"`
-	Session *sesv2.Client
 }
 
 func (s *AmazonSESMailer) init() error {

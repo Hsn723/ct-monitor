@@ -16,10 +16,10 @@ type SMTPMailer struct {
 	From              string `mapstructure:"from"`
 	To                string `mapstructure:"to"`
 	Server            string `mapstructure:"server"`
-	Port              int    `mapstructure:"port"`
 	Username          string `mapstructure:"username"`
 	Password          string `mapstructure:"password"`
 	CaCert            string `mapstructure:"ca_cert_file"`
+	Port              int    `mapstructure:"port"`
 	RequireEncryption bool   `mapstructure:"require_encryption"`
 }
 

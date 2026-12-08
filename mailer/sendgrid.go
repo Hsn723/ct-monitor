@@ -14,10 +14,10 @@ const (
 
 // SendgridMailer represents a mail sender for sendgrid.
 type SendgridMailer struct {
+	Client *sendgrid.Client
 	From   string `mapstructure:"from"`
 	To     string `mapstructure:"to"`
 	APIKey string `mapstructure:"token"`
-	Client *sendgrid.Client
 }
 
 func (s *SendgridMailer) init() {

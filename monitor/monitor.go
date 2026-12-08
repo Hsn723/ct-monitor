@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"text/template"
 
 	"github.com/Hsn723/certspotter-client/api"
@@ -31,6 +32,7 @@ type Monitor struct {
 	config   *config.Config
 	fs       afero.Fs
 	position *viper.Viper
+	once     sync.Once
 }
 
 type mailTemplateVars struct {
@@ -93,19 +95,24 @@ func (m *Monitor) createFile(path string) error {
 }
 
 func (m *Monitor) initPosition() error {
-	filename := m.config.PositionConfig.Filename
-	m.position.SetConfigFile(filename)
-	if err := m.createFile(filename); err != nil {
-		return fmt.Errorf("failed to create position file: %w", err)
-	}
-	if err := m.position.ReadInConfig(); err != nil {
-		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
-			return fmt.Errorf("failed to read position file: %w", err)
+	var initErr error
+	m.once.Do(func() {
+		filename := m.config.PositionConfig.Filename
+		m.position.SetConfigFile(filename)
+		if err := m.createFile(filename); err != nil {
+			initErr = fmt.Errorf("failed to create position file: %w", err)
+			return
 		}
-	}
-	slog.Info("using position file", "path", m.position.ConfigFileUsed())
-	m.position.WatchConfig()
-	return nil
+		if err := m.position.ReadInConfig(); err != nil {
+			if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
+				initErr = fmt.Errorf("failed to read position file: %w", err)
+				return
+			}
+		}
+		slog.Info("using position file", "path", m.position.ConfigFileUsed())
+		m.position.WatchConfig()
+	})
+	return initErr
 }
 
 func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient, mailSender mailer.Mailer) error {
