@@ -87,3 +87,31 @@ Like go-plugin errors, errors in a Lua script are logged and the issuances are l
 ```
 
 For more details, check the documentation.
+
+## Daemon mode
+
+In daemon mode, instead of running once ct-monitor keeps scanning for new CT logs periodically until it is stopped. Furthermore, in daemon mode an API and metrics servers are provided. The API server can return cached issuance data when ct-monitor is configured with a caching backend.
+
+### Example config
+
+```toml
+listen_port = 8000
+metrics_port = 8080
+
+[cache_config]
+    username = "hoge"
+    password = "hige"
+    db = 1
+    addresses = ["redis.example.com"]
+    ca_file = "/path/to/ca.crt"
+```
+
+### API
+
+#### /v1/domain/{domain} (application/json)
+
+Returns cached issuance data for the given domain.
+
+#### /v1/fingerprint/{domain}/{fingerprint} (application/json)
+
+Returns cached issuance data for the given fingerprint for the given domain.
