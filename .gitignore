@@ -5,3 +5,4 @@ dist/
 ct-monitor
 *.out
 linux/*
+*.test

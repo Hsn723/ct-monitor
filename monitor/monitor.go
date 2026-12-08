@@ -29,7 +29,7 @@ var (
 )
 
 type IMonitor interface {
-	Run() error
+	Run(ctx context.Context) error
 }
 
 type Monitor struct {
@@ -146,25 +146,19 @@ func (m *Monitor) init() error {
 	return initErr
 }
 
-func (m *Monitor) cacheIssuances(domain string, issuances []api.Issuance) {
-	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
-	defer cancel()
+func (m *Monitor) cacheIssuances(ctx context.Context, domain string, issuances []api.Issuance) {
 	if err := m.cache.SaveIssuances(ctx, domain, issuances); err != nil {
 		slog.Error("failed to cache issuances", "error", err.Error(), "domain", domain)
 	}
 }
 
-func (m *Monitor) cachePosition(domain string, position uint64) {
-	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
-	defer cancel()
+func (m *Monitor) cachePosition(ctx context.Context, domain string, position uint64) {
 	if err := m.cache.SavePosition(ctx, domain, position); err != nil {
 		slog.Error("failed to cache position", "error", err.Error(), "domain", domain)
 	}
 }
 
-func (m *Monitor) isCachePopulated(domain string, lastPos uint64) bool {
-	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
-	defer cancel()
+func (m *Monitor) isCachePopulated(ctx context.Context, domain string, lastPos uint64) bool {
 	result, err := m.cache.IsCachePopulated(ctx, domain, lastPos)
 	if err != nil {
 		slog.Error("failed to check if cache is populated", "error", err.Error(), "domain", domain)
@@ -179,11 +173,13 @@ func (m *Monitor) recordIssuanceMetrics(domain string, issuances []api.Issuance)
 	}
 }
 
-func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient, mailSender mailer.Mailer) error {
+func (m *Monitor) checkIssuances(ctx context.Context, dc config.DomainConfig, c api.CertspotterClient, mailSender mailer.Mailer) error {
 	key := getDomainConfigName(dc.Name)
 	currentPosition := m.position.GetUint64(key)
 	offset := currentPosition
-	if !m.isCachePopulated(dc.Name, currentPosition) {
+	ctx, cancel := context.WithDeadline(ctx, time.Now().Add(10*time.Second))
+	defer cancel()
+	if !m.isCachePopulated(ctx, dc.Name, currentPosition) {
 		offset = 0
 	}
 	issuances, err := c.GetIssuances(dc.Name, dc.MatchWildcards, dc.IncludeSubdomains, offset)
@@ -195,7 +191,7 @@ func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient
 		return nil
 	}
 
-	m.cacheIssuances(dc.Name, issuances)
+	m.cacheIssuances(ctx, dc.Name, issuances)
 	m.recordIssuanceMetrics(dc.Name, issuances)
 
 	lastIssuance := issuances[len(issuances)-1].ID
@@ -221,7 +217,7 @@ func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient
 		return err
 	}
 	m.position.Set(key, lastIssuance)
-	m.cachePosition(dc.Name, lastIssuance)
+	m.cachePosition(ctx, dc.Name, lastIssuance)
 	slog.Info("done checking", "domain", dc.Name)
 	return nil
 }
@@ -257,7 +253,7 @@ func (m *Monitor) getMailSenderForDomain(dc config.DomainConfig, defaultMailSend
 	return domainMailer
 }
 
-func (m *Monitor) Run() error {
+func (m *Monitor) Run(ctx context.Context) error {
 	if err := m.init(); err != nil {
 		return err
 	}
@@ -272,7 +268,7 @@ func (m *Monitor) Run() error {
 	var checkErr error
 	for _, dc := range m.config.Domains {
 		mailSender := m.getMailSenderForDomain(dc, defaultMailSender)
-		if err := m.checkIssuances(dc, csp, mailSender); err != nil {
+		if err := m.checkIssuances(ctx, dc, csp, mailSender); err != nil {
 			slog.Error("could not check issuances", "error", err.Error(), "domain", dc.Name)
 			checkErr = ErrCheckIssuances
 		}

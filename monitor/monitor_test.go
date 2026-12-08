@@ -4,6 +4,7 @@
 package monitor
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -466,7 +467,7 @@ func TestRun(t *testing.T) {
 				fs = afero.NewReadOnlyFs(fs)
 			}
 			m := NewMonitor(conf, fs)
-			err := m.Run()
+			err := m.Run(context.TODO())
 			tc.assertErr(t, err)
 			if tc.expect != nil {
 				actual := readTestPositions(t, fs, testPositionFile)
@@ -512,7 +513,7 @@ func TestIsCachePopulated(t *testing.T) {
 			monitor := &Monitor{
 				cache: mockCacher,
 			}
-			actual := monitor.isCachePopulated(testDomain, 12344)
+			actual := monitor.isCachePopulated(context.TODO(), testDomain, 12344)
 			assert.Equal(t, tc.expect, actual)
 		})
 	}
