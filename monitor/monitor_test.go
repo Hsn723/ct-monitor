@@ -12,12 +12,16 @@ import (
 	"time"
 
 	"github.com/Hsn723/certspotter-client/api"
+	"github.com/Hsn723/ct-monitor/cacher"
 	"github.com/Hsn723/ct-monitor/config"
 	"github.com/Hsn723/ct-monitor/mailer"
+	mock_cacher "github.com/Hsn723/ct-monitor/mock/cacher"
+	"github.com/alicebob/miniredis/v2"
 	smtpmock "github.com/mocktools/go-smtp-mock/v2"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 )
 
 const (
@@ -470,4 +474,60 @@ func TestRun(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestIsCachePopulated(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		title        string
+		populated    bool
+		expect       bool
+		isCacheError bool
+	}{
+		{
+			title:     "CachePopulated",
+			populated: true,
+			expect:    true,
+		},
+		{
+			title: "CacheNotPopulated",
+		},
+		{
+			title:        "CacheError",
+			isCacheError: true,
+		},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
+			ctrl := gomock.NewController(t)
+			mockCacher := mock_cacher.NewMockICacher(ctrl)
+			if tc.isCacheError {
+				mockCacher.EXPECT().IsCachePopulated(gomock.Any(), testDomain, gomock.Any()).Return(false, assert.AnError).AnyTimes()
+			} else {
+				mockCacher.EXPECT().IsCachePopulated(gomock.Any(), testDomain, gomock.Any()).Return(tc.populated, nil).AnyTimes()
+			}
+			monitor := &Monitor{
+				cache: mockCacher,
+			}
+			actual := monitor.isCachePopulated(testDomain, 12344)
+			assert.Equal(t, tc.expect, actual)
+		})
+	}
+}
+
+func TestInitCache(t *testing.T) {
+	t.Parallel()
+	rdb := miniredis.RunT(t)
+	conf := &config.Config{
+		CacheConfig: &config.CacheConfig{
+			Addresses: []string{rdb.Addr()},
+		},
+	}
+	m := NewMonitor(conf, afero.NewMemMapFs())
+	err := m.initCache()
+	assert.NoError(t, err)
+	assert.IsType(t, &cacher.KVSCacher{}, m.cache)
 }

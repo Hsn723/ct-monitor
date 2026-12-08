@@ -33,6 +33,8 @@ TBS SHA256: {{.TBSSHA256}}
 
 // Config contains the configuration for ct-monitor.
 type Config struct {
+	// CacheConfig represents the configuration for caching issuance data.
+	CacheConfig *CacheConfig `mapstructure:"cache_config"`
 	// AmazonSES represents the mailer configuration for using Amazon Simple Email Service.
 	AmazonSES mailer.AmazonSESMailer `mapstructure:"amazonses"`
 	// Sendgrid represents the mailer configuration for using Sendgrid.
@@ -57,6 +59,8 @@ type Config struct {
 	SMTP mailer.SMTPMailer `mapstructure:"smtp"`
 	// ScanInterval is the interval in seconds between scans when running in daemon mode.
 	ScanInterval int `mapstructure:"scan_interval"`
+	// MetricsPort is the port on which to expose metrics.
+	MetricsPort uint `mapstructure:"metrics_port"`
 	// Daemon enables daemon mode.
 	Daemon bool `mapstructure:"daemon"`
 }
@@ -87,8 +91,25 @@ type PositionConfig struct {
 	Filename string `mapstructure:"filename"`
 }
 
+// FilterConfig represents filter plugin configuration.
 type FilterConfig struct {
 	Filters []string `mapstructure:"filters"`
+}
+
+// CacheConfig represents cache configuration.
+type CacheConfig struct {
+	// Username is the username for the key store.
+	Username string `mapstructure:"username"`
+	// Password is the password for the key store.
+	Password string `mapstructure:"password"`
+	// CAFile is the path to the CA certificate file for the key store's server certificate.
+	CAFile string `mapstructure:"ca_file"`
+	// Addresses is a list of addresses for the key store.
+	Addresses []string `mapstructure:"addresses"`
+	// DB is the database number for the key store.
+	DB int `mapstructure:"db"`
+	// TLS indicates whether to use TLS for the key store connection.
+	TLS bool `mapstructure:"tls"`
 }
 
 // MailTemplate represents template strings for emails being sent out.

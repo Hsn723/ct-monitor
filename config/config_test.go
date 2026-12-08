@@ -72,6 +72,15 @@ func TestLoad(t *testing.T) {
 SHA256: {{.CertSHA256}}
 {{end}}`,
 				},
+				CacheConfig: &CacheConfig{
+					Username: "hoge",
+					Password: "hige",
+					DB:       1,
+					Addresses: []string{
+						"redis.example.com",
+					},
+					CAFile: "/path/to/ca.crt",
+				},
 			},
 		},
 		{

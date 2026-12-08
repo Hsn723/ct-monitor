@@ -1,4 +1,4 @@
-FROM golang:1.18.3-buster as build
+FROM ghcr.io/cybozu/golang:1.27-resolute AS build
 ENV CGO_ENABLED=0
 WORKDIR /work
 COPY main.go /work

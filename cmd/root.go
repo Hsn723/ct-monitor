@@ -2,10 +2,14 @@ package cmd
 
 import (
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/Hsn723/ct-monitor/config"
+	"github.com/Hsn723/ct-monitor/metrics"
 	"github.com/Hsn723/ct-monitor/monitor"
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
@@ -56,6 +60,23 @@ func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
 		return a.monitor.Run()
 	}
 	slog.Info("running in daemon mode")
+	if conf.MetricsPort > 0 {
+		addr := net.JoinHostPort("0.0.0.0", strconv.FormatUint(uint64(conf.MetricsPort), 10))
+		srv := metrics.NewMetricsServer(addr)
+		go func() {
+			slog.Info("starting metrics server", "address", addr)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("metrics server failed", "error", err.Error())
+			}
+		}()
+		go func() {
+			<-cmd.Context().Done()
+			slog.Info("shutting down metrics server")
+			if err := srv.Close(); err != nil {
+				slog.Error("failed to close metrics server", "error", err.Error())
+			}
+		}()
+	}
 	tick := time.NewTicker(time.Duration(conf.ScanInterval) * time.Second)
 	for {
 		select {

@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ct-monitor
+  labels:
+    app.kubernetes.io/name: ct-monitor
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ct-monitor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ct-monitor
+    spec:
+      containers:
+      - image: ghcr.io/hsn723/ct-monitor:latest
+        imagePullPolicy: IfNotPresent
+        name: ct-monitor
+        ports:
+          - containerPort: 8080
+            name: metrics
+        volumeMounts:
+        - mountPath: /etc/ct-monitor/config.toml
+          name: config-volume
+          subPath: config.toml
+        - mountPath: /var/log/ct-monitor
+          name: positions-volume
+      volumes:
+      - name: positions-volume
+        persistentVolumeClaim:
+          claimName: ct-monitor-position
+      - configMap:
+          name: ct-monitor-config
+        name: config-volume
+---
+apiVersion: v1
+data:
+  config.toml: |
+    daemon = true
+    metrics_port = 8080
+    scan_interval = 5
+    certspotter_endpoint = "http://mock-upstream.default.svc/"
+    [[domain]]
+      name = "example.com"
+    [alert_config]
+      mailer_config = "smtp"
+    [smtp]
+      from = "from@localhost"
+      to = "root@localhost"
+      server = "postfix.default.svc"
+      port = 25
+kind: ConfigMap
+metadata:
+  name: ct-monitor-config
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ct-monitor-position
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ct-monitor
+  labels:
+    app.kubernetes.io/name: ct-monitor
+spec:
+  selector:
+    app.kubernetes.io/name: ct-monitor
+  ports:
+  - name: metrics
+    port: 8080

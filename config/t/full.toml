@@ -21,6 +21,13 @@ scan_interval = 1000
 [filter_config]
     filters = []
 
+[cache_config]
+    username = "hoge"
+    password = "hige"
+    db = 1
+    addresses = ["redis.example.com"]
+    ca_file = "/path/to/ca.crt"
+
 [smtp]
     from = "from@example.com"
     to = "to@example.com"
