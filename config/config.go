@@ -47,6 +47,14 @@ type Config struct {
 	// Token is the token used for interacting with the CertSpotter API.
 	// This can also be provided via the CERTSPOTTER_TOKEN environment variable.
 	Token string `mapstructure:"certspotter_token"`
+	// ServerCert is the path to the server certificate file for the API server.
+	ServerCert string `mapstructure:"server_cert"`
+	// ServerKey is the path to the server certificate key.
+	ServerKey string `mapstructure:"api_key"`
+	// MetricsCert is the path to the metrics server certificate file for the metrics server.
+	MetricsCert string `mapstructure:"metrics_cert"`
+	// MetricsKey is the path to the metrics server certificate key.
+	MetricsKey string `mapstructure:"metrics_key"`
 	// AlertConfig represents the configuration for alert mails.
 	AlertConfig AlertConfig `mapstructure:"alert_config"`
 	// PositionConfig represents the configuration for recording log position.
@@ -59,6 +67,8 @@ type Config struct {
 	SMTP mailer.SMTPMailer `mapstructure:"smtp"`
 	// ScanInterval is the interval in seconds between scans when running in daemon mode.
 	ScanInterval int `mapstructure:"scan_interval"`
+	// ListenPort is the port on which to listen for HTTP requests.
+	ListenPort uint `mapstructure:"listen_port"`
 	// MetricsPort is the port on which to expose metrics.
 	MetricsPort uint `mapstructure:"metrics_port"`
 	// Daemon enables daemon mode.

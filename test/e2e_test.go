@@ -132,8 +132,10 @@ var _ = Describe("ct-monitor", func() {
 			return nil
 		}).Should(Succeed())
 
+		By("ensuring API is available")
+		checkLogOutput(daemonNamespace, ctMonitorLabel, []string{"starting server", "api", "daemon mode"}, []string{"error"})
+
 		By("ensuring email report has been sent")
-		checkLogOutput(daemonNamespace, ctMonitorLabel, nil, []string{"error"})
 		checkLogOutput("default", postfixLabel, []string{"from=", "removed"}, nil)
 
 		By("ensure scans run periodically")
