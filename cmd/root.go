@@ -47,6 +47,7 @@ func init() {
 }
 
 func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
+	rootCtx := cmd.Context()
 	slog.Info("ct-monitor", "version", version, "commit", commit, "date", date, "built_by", builtBy)
 	conf, err := config.Load(a.fs, a.configFile)
 	if err != nil {
@@ -57,7 +58,7 @@ func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
 		a.monitor = monitor.NewMonitor(conf, a.fs)
 	}
 	if !conf.Daemon {
-		return a.monitor.Run()
+		return a.monitor.Run(rootCtx)
 	}
 	slog.Info("running in daemon mode")
 	if conf.MetricsPort > 0 {
@@ -70,7 +71,7 @@ func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
 			}
 		}()
 		go func() {
-			<-cmd.Context().Done()
+			<-rootCtx.Done()
 			slog.Info("shutting down metrics server")
 			if err := srv.Close(); err != nil {
 				slog.Error("failed to close metrics server", "error", err.Error())
@@ -80,11 +81,11 @@ func (a *app) runRoot(cmd *cobra.Command, _ []string) error {
 	tick := time.NewTicker(time.Duration(conf.ScanInterval) * time.Second)
 	for {
 		select {
-		case <-cmd.Context().Done():
+		case <-rootCtx.Done():
 			slog.Info("shutting down")
-			return cmd.Context().Err()
+			return rootCtx.Err()
 		case <-tick.C:
-			if err := a.monitor.Run(); err != nil {
+			if err := a.monitor.Run(rootCtx); err != nil {
 				slog.Error("monitor run failed", "error", err.Error())
 			}
 			slog.Info("monitor run completed")

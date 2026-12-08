@@ -48,7 +48,7 @@ func setupMockMonitor(t *testing.T, monitorErrs []error, isCalled bool) *mock_mo
 	if isCalled {
 		times = 1
 	}
-	mockMonitor.EXPECT().Run().Return(err).Times(times)
+	mockMonitor.EXPECT().Run(gomock.Any()).Return(err).Times(times)
 	return mockMonitor
 }
 
@@ -123,7 +123,9 @@ func TestRunRoot(t *testing.T) {
 				configFile: testConfigFile,
 				monitor:    mockMonitor,
 			}
-			tc.assertErr(t, app.runRoot(nil, nil))
+			mockCommand := &cobra.Command{}
+			mockCommand.SetContext(context.TODO())
+			tc.assertErr(t, app.runRoot(mockCommand, nil))
 		})
 	}
 }
@@ -156,7 +158,9 @@ func TestRunRootMonitorInstantiation(t *testing.T) {
 		fs:         fs,
 		configFile: testConfigFile,
 	}
-	assert.NoError(t, app.runRoot(nil, nil))
+	mockCommand := &cobra.Command{}
+	mockCommand.SetContext(context.TODO())
+	assert.NoError(t, app.runRoot(mockCommand, nil))
 	assert.IsType(t, &monitor.Monitor{}, app.monitor)
 }
 
