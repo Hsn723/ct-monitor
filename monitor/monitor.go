@@ -199,7 +199,7 @@ func (m *Monitor) checkIssuances(ctx context.Context, dc config.DomainConfig, c 
 		if issuance.ID <= lastIssuance {
 			continue
 		}
-		slog.Info("observed issuance", "id", issuance.ID, "names", issuance.Domains, "sha256", issuance.Cert.SHA256)
+		slog.Info("observed issuance", "id", issuance.ID, "names", issuance.Domains, "sha256", issuance.CertSHA256)
 	}
 	issuances, err = filter.ApplyFilters(m.config.FilterConfig.Filters, issuances)
 	if err != nil {

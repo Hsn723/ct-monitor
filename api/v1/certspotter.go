@@ -26,45 +26,36 @@ type HTTPClient interface {
 
 // CertspotterClient is a client for interacting with the certspotter API.
 type CertspotterClient struct {
+	Client   HTTPClient
 	Endpoint string
 	Token    string
-	Client   HTTPClient
 }
 
 // Issuance represents an issuance object for the certspotter API.
 type Issuance struct {
-	ID               uint64      `json:"id,string"`
-	TBSSHA256        string      `json:"tbs_sha256"`
-	Domains          []string    `json:"dns_names"`
-	PubKeySHA256     string      `json:"pubkey_sha256"`
-	Issuer           Issuer      `json:"issuer"`
-	NotBefore        string      `json:"not_before"`
-	NotAfter         string      `json:"not_after"`
-	Cert             Certificate `json:"cert"` // deprecated
-	CertDER          string      `json:"cert_der"`
-	CertSHA256       string      `json:"cert_sha256"`
-	ProblemReporting string      `json:"problem_reporting"`
-	Revoked          bool        `json:"revoked"`
-	Revocation       Revocation  `json:"revocation"`
-	PubKey           PubKey      `json:"pubkey"`
+	Issuer           Issuer     `json:"issuer"`
+	PubKey           PubKey     `json:"pubkey"`
+	Revocation       Revocation `json:"revocation"`
+	NotBefore        string     `json:"not_before"`
+	NotAfter         string     `json:"not_after"`
+	CertDER          string     `json:"cert_der"`
+	CertSHA256       string     `json:"cert_sha256"`
+	PubKeySHA256     string     `json:"pubkey_sha256"`
+	TBSSHA256        string     `json:"tbs_sha256"`
+	ProblemReporting string     `json:"problem_reporting"`
+	Domains          []string   `json:"dns_names"`
+	ID               uint64     `json:"id,string"`
+	Revoked          bool       `json:"revoked"`
 }
 
 // Issuer represents an issuer object for the certspotter API.
 type Issuer struct {
+	Operator     Operator `json:"operator"`
 	Name         string   `json:"name"`
 	PubKeySHA256 string   `json:"pubkey_sha256"`
 	FriendlyName string   `json:"friendly_name"`
 	Website      string   `json:"website"`
 	CAADomains   []string `json:"caa_domains"`
-	Operator     Operator `json:"operator"`
-}
-
-// Certificate represents a certificate object for the certspotter API.
-// This is now deprecated and Issuance.CertDER and Issuance.CertSHA256 should be used instead.
-type Certificate struct {
-	Type   string `json:"type"`
-	SHA256 string `json:"sha256"`
-	Data   string `json:"data"`
 }
 
 // Revocation represents a revocation object for the certspotter API.
@@ -83,8 +74,8 @@ type Operator struct {
 // PubKey represents a pubkey object for the certspotter API.
 type PubKey struct {
 	Type      string `json:"type"`
-	BitLength int    `json:"bit_length,omitempty"`
 	Curve     string `json:"curve,omitempty"`
+	BitLength int    `json:"bit_length,omitempty"`
 }
 
 func (c *CertspotterClient) getQueryParams(domain string, matchWildcards, includeSubdomains bool, position uint64) string {

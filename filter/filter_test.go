@@ -37,7 +37,7 @@ var (
 		Issuer:       api.Issuer{},
 		NotBefore:    "",
 		NotAfter:     "",
-		Cert:         api.Certificate{},
+		CertSHA256:   "abc123",
 	}
 	dummyIssuanceDev = api.Issuance{
 		ID:           2,
@@ -47,7 +47,7 @@ var (
 		Issuer:       api.Issuer{},
 		NotBefore:    "",
 		NotAfter:     "",
-		Cert:         api.Certificate{},
+		CertSHA256:   "def678",
 	}
 )
 
