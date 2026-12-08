@@ -8,6 +8,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 	"uuid"
 
@@ -19,7 +20,13 @@ import (
 )
 
 const (
-	kubeResourcePath = "./testdata/install.yaml"
+	defaultResourcesPath = "./testdata/default.yaml"
+	cronjobResourcesPath = "./testdata/cronjob.yaml"
+	daemonResourcesPath  = "./testdata/daemon.yaml"
+	cronJobNamespace     = "cron"
+	daemonNamespace      = "daemon"
+	ctMonitorLabel       = "app.kubernetes.io/name=ct-monitor"
+	postfixLabel         = "app.kubernetes.io/name=postfix"
 )
 
 func getConfigPath() string {
@@ -30,21 +37,23 @@ func getConfigPath() string {
 
 var _ = Describe("ct-monitor", func() {
 	kubectlOpts := k8s.NewKubectlOptions("kind-ct-monitor-kindtest", getConfigPath(), "default")
+	cronKubectlOpts := k8s.NewKubectlOptions("kind-ct-monitor-kindtest", getConfigPath(), cronJobNamespace)
+	daemonKubectlOpts := k8s.NewKubectlOptions("kind-ct-monitor-kindtest", getConfigPath(), daemonNamespace)
 
 	suspendCronjob := func() {
 		status := strconv.FormatBool(true)
 		By(fmt.Sprintf("setting cronjob suspend status to %s", status))
-		k8s.RunKubectlContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, "patch", "cronjobs", "ct-monitor", "-p", fmt.Sprintf("{\"spec\": {\"suspend\": %s }}", status))
+		k8s.RunKubectlContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, "-n", cronJobNamespace, "patch", "cronjobs", "ct-monitor", "-p", fmt.Sprintf("{\"spec\": {\"suspend\": %s }}", status))
 	}
 
 	triggerJob := func() {
 		By("triggering job from cronjob")
 		jobName := fmt.Sprintf("ct-monitor-%s", uuid.New().String())
-		k8s.RunKubectlContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, "create", "job", "--from=cronjob/ct-monitor", jobName)
+		k8s.RunKubectlContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, "-n", cronJobNamespace, "create", "job", "--from=cronjob/ct-monitor", jobName)
 	}
 
-	checkLogOutput := func(label string, contains, notContains []string) {
-		out, err := k8s.RunKubectlAndGetOutputContextE(GinkgoT(), GinkgoT().Context(), kubectlOpts, "logs", "-l", label)
+	checkLogOutput := func(namespace, label string, contains, notContains []string) {
+		out, err := k8s.RunKubectlAndGetOutputContextE(GinkgoT(), GinkgoT().Context(), kubectlOpts, "-n", namespace, "logs", "-l", label)
 		Expect(err).NotTo(HaveOccurred())
 		for _, contain := range contains {
 			Expect(out).To(ContainSubstring(contain))
@@ -55,10 +64,12 @@ var _ = Describe("ct-monitor", func() {
 	}
 
 	BeforeEach(func() {
-		k8s.KubectlApplyContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, kubeResourcePath)
-		suspendCronjob()
+		k8s.KubectlApplyContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, defaultResourcesPath)
+		_ = k8s.CreateNamespaceContextE(GinkgoT(), GinkgoT().Context(), kubectlOpts, cronJobNamespace)
+		_ = k8s.CreateNamespaceContextE(GinkgoT(), GinkgoT().Context(), kubectlOpts, daemonNamespace)
+
 		postfixListOpts := metav1.ListOptions{
-			LabelSelector: "app.kubernetes.io/name=postfix",
+			LabelSelector: postfixLabel,
 		}
 		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, postfixListOpts, 1, 5, 10*time.Second)
 		postfixPods := k8s.ListPodsContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, postfixListOpts)
@@ -68,30 +79,73 @@ var _ = Describe("ct-monitor", func() {
 	})
 
 	AfterEach(func() {
-		k8s.KubectlDeleteContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, kubeResourcePath)
+		k8s.KubectlDeleteContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, defaultResourcesPath)
+		_ = k8s.KubectlDeleteContextE(GinkgoT(), GinkgoT().Context(), cronKubectlOpts, cronjobResourcesPath)
+		_ = k8s.KubectlDeleteContextE(GinkgoT(), GinkgoT().Context(), daemonKubectlOpts, daemonResourcesPath)
 	})
 
 	It("should run cronjob", func() {
+		By("applying cronjob resources")
+		k8s.KubectlApplyContext(GinkgoT(), GinkgoT().Context(), cronKubectlOpts, cronjobResourcesPath)
+		suspendCronjob()
 		triggerJob()
 
 		By("listing pods")
 		ctMonitorListOpts := metav1.ListOptions{
 			FieldSelector: "status.phase==Succeeded",
-			LabelSelector: "app.kubernetes.io/name=ct-monitor",
+			LabelSelector: ctMonitorLabel,
 		}
 
-		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, ctMonitorListOpts, 1, 10, 10*time.Second)
+		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), cronKubectlOpts, ctMonitorListOpts, 1, 10, 10*time.Second)
 
 		By("ensuring email report has been sent")
-		checkLogOutput("app.kubernetes.io/name=ct-monitor", nil, []string{"error"})
-		checkLogOutput("app.kubernetes.io/name=postfix", []string{"from=", "removed"}, nil)
+		checkLogOutput(cronJobNamespace, ctMonitorLabel, nil, []string{"error"})
+		checkLogOutput("default", postfixLabel, []string{"from=", "removed"}, nil)
 
 		triggerJob()
 
 		By("checking for new pod")
-		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, ctMonitorListOpts, 2, 10, 10*time.Second)
+		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), cronKubectlOpts, ctMonitorListOpts, 2, 10, 10*time.Second)
 
 		By("making sure positions file has been used")
-		checkLogOutput("app.kubernetes.io/name=ct-monitor", []string{"no new issuances observed"}, []string{"error"})
+		checkLogOutput(cronJobNamespace, ctMonitorLabel, []string{"no new issuances observed"}, []string{"error"})
+	})
+
+	It("should run daemon", func() {
+		By("applying daemon resources")
+		k8s.KubectlApplyContext(GinkgoT(), GinkgoT().Context(), daemonKubectlOpts, daemonResourcesPath)
+
+		By("listing pods")
+		ctMonitorListOpts := metav1.ListOptions{
+			FieldSelector: "status.phase==Running",
+			LabelSelector: ctMonitorLabel,
+		}
+
+		k8s.WaitUntilNumPodsCreatedContext(GinkgoT(), GinkgoT().Context(), daemonKubectlOpts, ctMonitorListOpts, 1, 10, 10*time.Second)
+
+		By("ensuring metrics are available")
+		Eventually(func() error {
+			out := k8s.ExecPodContext(GinkgoT(), GinkgoT().Context(), kubectlOpts, "ubuntu", "ubuntu", "curl", "-s", "http://ct-monitor.daemon.svc.cluster.local:8080/metrics")
+			if !strings.Contains(out, "ct_monitor_certificates") {
+				return fmt.Errorf("metrics not available")
+			}
+			return nil
+		}).Should(Succeed())
+
+		By("ensuring email report has been sent")
+		checkLogOutput(daemonNamespace, ctMonitorLabel, nil, []string{"error"})
+		checkLogOutput("default", postfixLabel, []string{"from=", "removed"}, nil)
+
+		By("ensure scans run periodically")
+		Eventually(func() error {
+			out, err := k8s.RunKubectlAndGetOutputContextE(GinkgoT(), GinkgoT().Context(), kubectlOpts, "-n", daemonNamespace, "logs", "-l", ctMonitorLabel)
+			if err != nil {
+				return err
+			}
+			if !strings.Contains(out, "no new issuances observed") {
+				return fmt.Errorf("scans not running periodically")
+			}
+			return nil
+		}).Should(Succeed())
 	})
 })

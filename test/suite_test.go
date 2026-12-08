@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	tag             = "quay.io/hsn723/ct-monitor:latest"
-	mockUpstreamTag = "quay.io/hsn723/mock-upstream:latest"
+	tag             = "ghcr.io/hsn723/ct-monitor:latest"
+	mockUpstreamTag = "ghcr.io/hsn723/mock-upstream:latest"
 )
 
 func buildDockerImage(tag, path string) {

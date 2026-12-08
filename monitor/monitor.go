@@ -3,6 +3,7 @@ package monitor
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,11 +12,14 @@ import (
 	"strings"
 	"sync"
 	"text/template"
+	"time"
 
 	"github.com/Hsn723/certspotter-client/api"
+	"github.com/Hsn723/ct-monitor/cacher"
 	"github.com/Hsn723/ct-monitor/config"
 	"github.com/Hsn723/ct-monitor/filter"
 	"github.com/Hsn723/ct-monitor/mailer"
+	"github.com/Hsn723/ct-monitor/metrics"
 	"github.com/spf13/afero"
 	"github.com/spf13/viper"
 )
@@ -29,9 +33,11 @@ type IMonitor interface {
 }
 
 type Monitor struct {
-	config   *config.Config
 	fs       afero.Fs
 	position *viper.Viper
+	cache    cacher.ICacher
+	config   *config.Config
+	metrics  *metrics.MetricsProvider
 	once     sync.Once
 }
 
@@ -47,6 +53,7 @@ func NewMonitor(cfg *config.Config, fs afero.Fs) *Monitor {
 		config:   cfg,
 		fs:       fs,
 		position: pos,
+		metrics:  metrics.NewMetricsProvider(),
 	}
 }
 
@@ -95,30 +102,91 @@ func (m *Monitor) createFile(path string) error {
 }
 
 func (m *Monitor) initPosition() error {
+	filename := m.config.PositionConfig.Filename
+	m.position.SetConfigFile(filename)
+	if err := m.createFile(filename); err != nil {
+		return fmt.Errorf("failed to create position file: %w", err)
+	}
+	if err := m.position.ReadInConfig(); err != nil {
+		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
+			return fmt.Errorf("failed to read position file: %w", err)
+		}
+	}
+	slog.Info("using position file", "path", m.position.ConfigFileUsed())
+	m.position.WatchConfig()
+	return nil
+}
+
+func (m *Monitor) initCache() error {
+	if m.config.CacheConfig == nil {
+		slog.Info("cache configuration not provided, skipping cache initialization")
+		m.cache = &cacher.NoOpCacher{}
+		return nil
+	}
+	cacher, err := cacher.NewKVSCacher(m.fs, *m.config.CacheConfig)
+	if err != nil {
+		return fmt.Errorf("failed to initialize cache: %w", err)
+	}
+	m.cache = cacher
+	return nil
+}
+
+func (m *Monitor) init() error {
 	var initErr error
 	m.once.Do(func() {
-		filename := m.config.PositionConfig.Filename
-		m.position.SetConfigFile(filename)
-		if err := m.createFile(filename); err != nil {
-			initErr = fmt.Errorf("failed to create position file: %w", err)
+		if err := m.initPosition(); err != nil {
+			initErr = err
 			return
 		}
-		if err := m.position.ReadInConfig(); err != nil {
-			if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
-				initErr = fmt.Errorf("failed to read position file: %w", err)
-				return
-			}
+		if err := m.initCache(); err != nil {
+			initErr = err
+			return
 		}
-		slog.Info("using position file", "path", m.position.ConfigFileUsed())
-		m.position.WatchConfig()
 	})
 	return initErr
 }
 
+func (m *Monitor) cacheIssuances(domain string, issuances []api.Issuance) {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+	defer cancel()
+	if err := m.cache.SaveIssuances(ctx, domain, issuances); err != nil {
+		slog.Error("failed to cache issuances", "error", err.Error(), "domain", domain)
+	}
+}
+
+func (m *Monitor) cachePosition(domain string, position uint64) {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+	defer cancel()
+	if err := m.cache.SavePosition(ctx, domain, position); err != nil {
+		slog.Error("failed to cache position", "error", err.Error(), "domain", domain)
+	}
+}
+
+func (m *Monitor) isCachePopulated(domain string, lastPos uint64) bool {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(10*time.Second))
+	defer cancel()
+	result, err := m.cache.IsCachePopulated(ctx, domain, lastPos)
+	if err != nil {
+		slog.Error("failed to check if cache is populated", "error", err.Error(), "domain", domain)
+		return false
+	}
+	return result
+}
+
+func (m *Monitor) recordIssuanceMetrics(domain string, issuances []api.Issuance) {
+	for _, issuance := range issuances {
+		m.metrics.RecordCertificate(domain, issuance)
+	}
+}
+
 func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient, mailSender mailer.Mailer) error {
 	key := getDomainConfigName(dc.Name)
-	lastIssuance := m.position.GetUint64(key)
-	issuances, err := c.GetIssuances(dc.Name, dc.MatchWildcards, dc.IncludeSubdomains, lastIssuance)
+	currentPosition := m.position.GetUint64(key)
+	offset := currentPosition
+	if !m.isCachePopulated(dc.Name, currentPosition) {
+		offset = 0
+	}
+	issuances, err := c.GetIssuances(dc.Name, dc.MatchWildcards, dc.IncludeSubdomains, offset)
 	if err != nil {
 		return err
 	}
@@ -126,8 +194,15 @@ func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient
 		slog.Info("no new issuances observed", "domain", dc.Name)
 		return nil
 	}
-	lastIssuance = issuances[len(issuances)-1].ID
+
+	m.cacheIssuances(dc.Name, issuances)
+	m.recordIssuanceMetrics(dc.Name, issuances)
+
+	lastIssuance := issuances[len(issuances)-1].ID
 	for _, issuance := range issuances {
+		if issuance.ID <= lastIssuance {
+			continue
+		}
 		slog.Info("observed issuance", "id", issuance.ID, "names", issuance.Domains, "sha256", issuance.Cert.SHA256)
 	}
 	issuances, err = filter.ApplyFilters(m.config.FilterConfig.Filters, issuances)
@@ -146,6 +221,7 @@ func (m *Monitor) checkIssuances(dc config.DomainConfig, c api.CertspotterClient
 		return err
 	}
 	m.position.Set(key, lastIssuance)
+	m.cachePosition(dc.Name, lastIssuance)
 	slog.Info("done checking", "domain", dc.Name)
 	return nil
 }
@@ -182,7 +258,7 @@ func (m *Monitor) getMailSenderForDomain(dc config.DomainConfig, defaultMailSend
 }
 
 func (m *Monitor) Run() error {
-	if err := m.initPosition(); err != nil {
+	if err := m.init(); err != nil {
 		return err
 	}
 	defaultMailSender := m.config.GetMailer(m.config.AlertConfig.Mailer)
