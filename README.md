@@ -108,10 +108,16 @@ metrics_port = 8080
 
 ### API
 
-#### /v1/domain/{domain} (application/json)
+If the `Accept` header is `text/html` a rendered HTML response is returned, otherwise an `application/json` is returned.
+
+#### /v1/domain/{domain}
 
 Returns cached issuance data for the given domain.
 
-#### /v1/fingerprint/{domain}/{fingerprint} (application/json)
+#### /v1/fingerprint/{fingerprint}
 
-Returns cached issuance data for the given fingerprint for the given domain.
+Returns cached issuance data for the given fingerprint.
+
+#### /v1/id/{id}
+
+Returns cache issuance data for the given id.

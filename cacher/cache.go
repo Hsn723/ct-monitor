@@ -27,6 +27,7 @@ type ICacher interface {
 	RetrievePosition(ctx context.Context, domain string) (uint64, error)
 	SaveIssuances(ctx context.Context, domain string, issuances []api.Issuance) error
 	RetrieveIssuances(ctx context.Context, domain string) ([]api.Issuance, error)
+	RetrieveAllIssuances(ctx context.Context) (map[string][]api.Issuance, error)
 }
 
 // NoOpCacher is a no-op implementation of the ICacher interface.
@@ -41,6 +42,10 @@ func (n *NoOpCacher) SaveIssuances(_ context.Context, _ string, _ []api.Issuance
 }
 
 func (n *NoOpCacher) RetrieveIssuances(_ context.Context, _ string) ([]api.Issuance, error) {
+	return nil, nil
+}
+
+func (n *NoOpCacher) RetrieveAllIssuances(_ context.Context) (map[string][]api.Issuance, error) {
 	return nil, nil
 }
 
@@ -149,6 +154,32 @@ func (c *KVSCacher) RetrieveIssuances(ctx context.Context, domain string) ([]api
 		issuances = append(issuances, issuance)
 	}
 	return issuances, nil
+}
+
+// RetrieveAllIssuances retrieves all issuances for all domains from cache.
+func (c *KVSCacher) RetrieveAllIssuances(ctx context.Context) (map[string][]api.Issuance, error) {
+	cursor := uint64(0)
+	var keys []string
+	for stop := false; !stop; stop = cursor == 0 {
+		cmd := c.client.B().Scan().Cursor(cursor).Match(issuancePrefix + "*").Count(100).Build()
+		resp := c.client.Do(ctx, cmd)
+		res, err := resp.AsScanEntry()
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, res.Elements...)
+		cursor = res.Cursor
+	}
+	var allIssuances = make(map[string][]api.Issuance)
+	for _, key := range keys {
+		domain := key[len(issuancePrefix):]
+		issuances, err := c.RetrieveIssuances(ctx, domain)
+		if err != nil {
+			return nil, err
+		}
+		allIssuances[domain] = issuances
+	}
+	return allIssuances, nil
 }
 
 func (c *KVSCacher) loadCertPool(caFile string) (*x509.CertPool, error) {

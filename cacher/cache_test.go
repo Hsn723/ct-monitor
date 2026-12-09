@@ -219,10 +219,9 @@ func TestRetrieveIssuances(t *testing.T) {
 			errFunc: assert.NoError,
 		},
 		{
-			title:             "NoExistingIssuances",
-			initialContents:   map[string][]string{},
-			expectedIssuances: nil,
-			errFunc:           assert.NoError,
+			title:           "NoExistingIssuances",
+			initialContents: map[string][]string{},
+			errFunc:         assert.NoError,
 		},
 		{
 			title: "InvalidStoredIssuance",
@@ -231,8 +230,7 @@ func TestRetrieveIssuances(t *testing.T) {
 					"invalid-json",
 				},
 			},
-			expectedIssuances: nil,
-			errFunc:           assert.Error,
+			errFunc: assert.Error,
 		},
 	}
 
@@ -250,6 +248,73 @@ func TestRetrieveIssuances(t *testing.T) {
 				assert.NoError(t, err)
 			}
 			retrievedIssuances, err := cacher.RetrieveIssuances(ctx, testDomain)
+			tc.errFunc(t, err)
+			assert.Equal(t, tc.expectedIssuances, retrievedIssuances)
+		})
+	}
+}
+
+func TestRetrieveAllIssuances(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		initialContents   map[string][]string
+		errFunc           assert.ErrorAssertionFunc
+		title             string
+		expectedIssuances map[string][]api.Issuance
+	}{
+		{
+			title: "ExistingIssuances",
+			initialContents: map[string][]string{
+				testDomain: {
+					"{\"id\":\"1\",\"not_after\":\"" + time.Now().Add(24*time.Hour).Format(time.RFC3339) + "\"}",
+					"{\"id\":\"2\",\"not_after\":\"" + time.Now().Add(48*time.Hour).Format(time.RFC3339) + "\"}",
+				},
+				"example.net": {
+					"{\"id\":\"3\",\"not_after\":\"" + time.Now().Add(72*time.Hour).Format(time.RFC3339) + "\"}",
+				},
+			},
+			expectedIssuances: map[string][]api.Issuance{
+				testDomain: {
+					{ID: 1, NotAfter: time.Now().Add(24 * time.Hour).Format(time.RFC3339)},
+					{ID: 2, NotAfter: time.Now().Add(48 * time.Hour).Format(time.RFC3339)},
+				},
+				"example.net": {
+					{ID: 3, NotAfter: time.Now().Add(72 * time.Hour).Format(time.RFC3339)},
+				},
+			},
+			errFunc: assert.NoError,
+		},
+		{
+			title:             "NoExistingIssuances",
+			initialContents:   map[string][]string{},
+			expectedIssuances: map[string][]api.Issuance{},
+			errFunc:           assert.NoError,
+		},
+		{
+			title: "InvalidStoredIssuance",
+			initialContents: map[string][]string{
+				testDomain: {
+					"invalid-json",
+				},
+			},
+			errFunc: assert.Error,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
+			cacher := testNewKVSCacher(t)
+			ctx := context.TODO()
+			for domain, issuances := range tc.initialContents {
+				cmd := cacher.client.B().Zadd().Key(issuancePrefix + domain).ScoreMember()
+				for i, issuance := range issuances {
+					cmd.ScoreMember(float64(i), issuance)
+				}
+				err := cacher.client.Do(ctx, cmd.Build()).Error()
+				assert.NoError(t, err)
+			}
+			retrievedIssuances, err := cacher.RetrieveAllIssuances(ctx)
 			tc.errFunc(t, err)
 			assert.Equal(t, tc.expectedIssuances, retrievedIssuances)
 		})

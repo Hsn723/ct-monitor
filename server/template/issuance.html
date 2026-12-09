@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Certificate Issuance</title>
+</head>
+<body>
+    <table>
+        <tbody>
+            <tr>
+                <th>ID</th><td>{{.ID}}</td>
+            </tr>
+            <tr>
+                <th>Fingerprints</th>
+                <td>
+                    <table>
+                        <tbody>
+                            <tr>
+                                <th>SHA256</th><td>{{.CertSHA256}}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <th>Certificate></th>
+                <td>
+                    <table>
+                        <tbody>
+                            <tr><th>Not Before</th><td>{{.NotBefore}}</td></tr>
+                            <tr><th>Not After</th><td>{{.NotAfter}}</td></tr>
+                            <tr><th>Common Name</th><td>{{if .Domains}}{{index .Domains 0}}{{end}}</td></tr>
+                            <tr><th>SANs</th><td>{{range .Domains}}{{.}}<br>{{end}}</td></tr>
+                            <tr><th>Public Key Algorithm</th><td>{{.PubKey.Type}}</td></tr>
+                            {{if eq .PubKey.Type "rsa"}}
+                            <tr><th>Key Size</th><td>{{.PubKey.BitLength}}</td></tr>
+                            {{else if eq .PubKey.Type "ecdsa"}}
+                            <tr><th>Curve</th><td>{{.PubKey.Curve}}</td></tr>
+                            {{end}}
+                        </tbody>
+                    </table>
+                    <pre>{{.CertDER}}</pre>
+                </td>
+            </tr>
+            <tr>
+                <th>Issuer</th>
+                <td>
+                    <p>Name: {{.Issuer.FriendlyName}}</p>
+                    <p>Common Name: {{.Issuer.Name}}</p>
+                    <p>CAA Domains:</p>
+                    <ul>
+                        {{range .Issuer.CAADomains}}
+                        <li>{{.}}</li>
+                        {{end}}
+                    </ul>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
