@@ -56,6 +56,21 @@ func (mr *MockICacherMockRecorder) IsCachePopulated(ctx, domain, position any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsCachePopulated", reflect.TypeOf((*MockICacher)(nil).IsCachePopulated), ctx, domain, position)
 }
 
+// RetrieveAllIssuances mocks base method.
+func (m *MockICacher) RetrieveAllIssuances(ctx context.Context) (map[string][]v1.Issuance, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RetrieveAllIssuances", ctx)
+	ret0, _ := ret[0].(map[string][]v1.Issuance)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RetrieveAllIssuances indicates an expected call of RetrieveAllIssuances.
+func (mr *MockICacherMockRecorder) RetrieveAllIssuances(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RetrieveAllIssuances", reflect.TypeOf((*MockICacher)(nil).RetrieveAllIssuances), ctx)
+}
+
 // RetrieveIssuances mocks base method.
 func (m *MockICacher) RetrieveIssuances(ctx context.Context, domain string) ([]v1.Issuance, error) {
 	m.ctrl.T.Helper()

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Certificate Issuances</title>
+</head>
+<body>
+    <h1>Certificate Issuances</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Not Before</th>
+                <th>Not After</th>
+                <th>Common Name</th>
+                <th>SANs</th>
+                <th>Fingerprint</th>
+                <th>Issuer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .}}
+            <tr>
+                <td><a href="/v1/id/{{.ID}}">{{.ID}}</a></td>
+                <td>{{.NotBefore}}</td>
+                <td>{{.NotAfter}}</td>
+                <td>{{if .Domains}}{{index .Domains 0}}{{end}}</td>
+                <td>{{range .Domains}}{{.}}<br>{{end}}</td>
+                <td><a href="/v1/fingerprint/{{.CertSHA256}}">{{.CertSHA256}}</a></td>
+                <td>{{.Issuer.Name}}</td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</body>
+</html>
