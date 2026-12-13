@@ -82,6 +82,8 @@ type DomainConfig struct {
 	// Mailer is the name of the mail provider to use for this domain.
 	// If not provided, the global configuration in alert_config is used.
 	Mailer Mailer `mapstructure:"mailer_config"`
+	// Filters is a list of filters to apply specific to this domain. These run after the global filters.
+	Filters []string `mapstructure:"filters"`
 	// MatchWildcards should be set to true to include wildcards.
 	MatchWildcards bool `mapstructure:"match_wildcards"`
 	// IncludeSubdomains should be set to true if subdomains should also be scanned.
@@ -103,7 +105,10 @@ type PositionConfig struct {
 
 // FilterConfig represents filter plugin configuration.
 type FilterConfig struct {
+	// Filters are global filters that run before any other filters.
 	Filters []string `mapstructure:"filters"`
+	// PostFilters are global filters that run after all other filters.
+	PostFilters []string `mapstructure:"post_filters"`
 }
 
 // CacheConfig represents cache configuration.
