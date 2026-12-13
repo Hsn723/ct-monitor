@@ -11,6 +11,7 @@ scan_interval = 1000
     name = "example.jp"
     match_wildcards = false
     include_subdomains = true
+    filters = ["example-filter"]
 
 [alert_config]
     mailer_config = "sendgrid"
@@ -20,6 +21,7 @@ scan_interval = 1000
 
 [filter_config]
     filters = []
+    post_filters = []
 
 [cache_config]
     username = "hoge"

@@ -47,6 +47,7 @@ func TestLoad(t *testing.T) {
 					{
 						Name:              "example.jp",
 						IncludeSubdomains: true,
+						Filters:           []string{"example-filter"},
 					},
 				},
 				Endpoint:       "dummy.endpoint",
@@ -64,7 +65,7 @@ func TestLoad(t *testing.T) {
 					To:     "to@example.com",
 					APIKey: "hoge",
 				},
-				FilterConfig: FilterConfig{Filters: []string{}},
+				FilterConfig: FilterConfig{Filters: []string{}, PostFilters: []string{}},
 				MailTemplate: MailTemplate{
 					Subject: "{{.Domain}}の証明書発行を検知しました",
 					Body: `ct-monitorが{{.Domain}}の以下の証明書の発行を検知しました

@@ -20,6 +20,12 @@ Flags:
 
 Custom plugins can be specified to filter issuances or perform any extra work with the issuances detected. For instance, you may want to get certificate issuances for `example.com` including wildcard and subdomains, but ignore issuances for the `dev.example.com` subdomain only. Better yet, you can use plugins to implement your own mailer or send notifications to Slack instead of using the built-in mailer.
 
+Plugins can be configured in three different places and are executed in that order:
+
+- globally via the `filter_config.filters` setting
+- per-domain via the `domain.filters` setting
+- globally via the `filter_config.post_filters` setting
+
 A plugin simply needs to implement the `IssuanceFilter` interface via `net/rpc`.
 
 For instance, this plugin simply prints out the number of issuances and otherwise does not modify the slice of Issuance objects.
