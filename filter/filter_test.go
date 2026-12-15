@@ -6,6 +6,7 @@ package filter
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	api "github.com/Hsn723/ct-monitor/api/v1"
@@ -14,6 +15,7 @@ import (
 
 const (
 	testFilterBin = "/tmp/ct-monitor/work/testfilter"
+
 	luaDropDev = `function filter(is)
   local res = {}
   for _, i in ipairs(is) do
@@ -51,6 +53,21 @@ var (
 	}
 )
 
+type mockFilter struct {
+	dropIDs []uint64
+}
+
+func (f mockFilter) Filter(issuances []api.Issuance) ([]api.Issuance, error) {
+	res := []api.Issuance{}
+	for _, i := range issuances {
+		if slices.Contains(f.dropIDs, i.ID) {
+			continue
+		}
+		res = append(res, i)
+	}
+	return res, nil
+}
+
 func TestApplyFilters(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -73,7 +90,7 @@ func TestApplyFilters(t *testing.T) {
 			expected:  []api.Issuance{},
 		},
 		{
-			title:  "Single",
+			title:   "Single",
 			filters: []string{testFilterBin},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -83,7 +100,7 @@ func TestApplyFilters(t *testing.T) {
 			},
 		},
 		{
-			title:  "Multi",
+			title:   "Multi",
 			filters: []string{testFilterBin},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -94,9 +111,9 @@ func TestApplyFilters(t *testing.T) {
 			},
 		},
 		{
-			title:  "NonExisting",
+			title:   "NonExisting",
 			filters: []string{"/dev/null"},
-			isErr:  true,
+			isErr:   true,
 		},
 		{
 			title: "LuaPassthrough",
@@ -214,8 +231,8 @@ func TestApplyFilters(t *testing.T) {
 			isErr: true,
 		},
 		{
-			title: "LuaNonExisting",
-			filters:   []string{"/nonexistent/filter.lua"},
+			title:   "LuaNonExisting",
+			filters: []string{"/nonexistent/filter.lua"},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
 			},
@@ -238,7 +255,6 @@ func TestApplyFilters(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.title, func(t *testing.T) {
 			t.Parallel()
 			actual, err := ApplyFilters(tc.filters, tc.issuances)
@@ -248,6 +264,39 @@ func TestApplyFilters(t *testing.T) {
 				assert.NoError(t, err)
 			}
 			assert.ElementsMatch(t, tc.expected, actual)
+		})
+	}
+}
+
+func TestGetFilter(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		title  string
+		filter string
+		expect IssuanceFilter
+	}{
+		{
+			title:  "LuaFilter",
+			filter: "filter.lua",
+			expect: &LuaIssuanceFilter{},
+		},
+		{
+			title:  "RemoteRPCFilter",
+			filter: "tcp://localhost:1234",
+			expect: &RemoteRPCIssuanceFilter{},
+		},
+		{
+			title:  "LocalRPCFilter",
+			filter: "/path/to/local/filter",
+			expect: &LocalRPCIssuanceFilter{},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
+			actual := getFilter(tc.filter)
+			assert.IsType(t, tc.expect, actual)
 		})
 	}
 }

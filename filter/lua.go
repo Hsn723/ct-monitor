@@ -18,11 +18,15 @@ const (
 	luaMaxDepth   = 8
 )
 
-func isLuaFilter(path string) bool {
-	return strings.EqualFold(filepath.Ext(path), luaExt)
+type LuaIssuanceFilter struct {
+	path string
 }
 
-func applyLuaFilter(filter string, issuances []api.Issuance) ([]api.Issuance, error) {
+func NewLuaIssuanceFilter(name string) *LuaIssuanceFilter {
+	return &LuaIssuanceFilter{path: name}
+}
+
+func (f *LuaIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuance, error) {
 	b, err := json.Marshal(issuances)
 	if err != nil {
 		return issuances, err
@@ -38,12 +42,12 @@ func applyLuaFilter(filter string, issuances []api.Issuance) ([]api.Issuance, er
 	defer cancel()
 	L.SetContext(ctx)
 
-	if err := L.DoFile(filter); err != nil {
+	if err := L.DoFile(f.path); err != nil {
 		return issuances, err
 	}
 	filterFunc := L.GetGlobal(luaFilterFunc)
 	if filterFunc.Type() != lua.LTFunction {
-		return issuances, fmt.Errorf("filter function %q not found in %s", luaFilterFunc, filter)
+		return issuances, fmt.Errorf("filter function %q not found in %s", luaFilterFunc, f.path)
 	}
 
 	arg := toLua(L, generic)
@@ -61,7 +65,7 @@ func applyLuaFilter(filter string, issuances []api.Issuance) ([]api.Issuance, er
 	ret := L.Get(-1)
 	L.Pop(1)
 	if _, ok := ret.(*lua.LTable); !ok {
-		return issuances, fmt.Errorf("filter function %q in %s did not return a table, got %s", luaFilterFunc, filter, ret.Type())
+		return issuances, fmt.Errorf("filter function %q in %s did not return a table, got %s", luaFilterFunc, f.path, ret.Type())
 	}
 	out, err := fromLua(ret, 0)
 	if err != nil {
@@ -79,6 +83,10 @@ func applyLuaFilter(filter string, issuances []api.Issuance) ([]api.Issuance, er
 		return issuances, err
 	}
 	return filtered, nil
+}
+
+func isLuaFilter(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), luaExt)
 }
 
 func toLua(L *lua.LState, v interface{}) lua.LValue {

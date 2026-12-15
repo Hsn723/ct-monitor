@@ -24,9 +24,18 @@ func ApplyFilters(filterPaths []string, issuances []api.Issuance) ([]api.Issuanc
 	return res, nil
 }
 
-func applyFilter(filter string, issuances []api.Issuance) ([]api.Issuance, error) {
-	if isLuaFilter(filter) {
-		return applyLuaFilter(filter, issuances)
+func applyFilter(name string, issuances []api.Issuance) ([]api.Issuance, error) {
+	filter := getFilter(name)
+	return filter.Filter(issuances)
+}
+
+func getFilter(filter string) IssuanceFilter {
+	switch {
+	case isLuaFilter(filter):
+		return NewLuaIssuanceFilter(filter)
+	case isRemoteRPCFilter(filter):
+		return NewRemoteRPCIssuanceFilter(filter)
+	default:
+		return NewLocalRPCIssuanceFilter(filter)
 	}
-	return applyRPCFilter(filter, issuances)
 }
