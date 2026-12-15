@@ -1,9 +1,11 @@
 package filter
 
 import (
+	"net"
+	"net/rpc"
+
 	api "github.com/Hsn723/ct-monitor/api/v1"
 	"github.com/hashicorp/go-plugin"
-	"net/rpc"
 )
 
 var (
@@ -56,4 +58,20 @@ func (p *IssuanceFilterPlugin) Server(*plugin.MuxBroker) (interface{}, error) {
 
 func (*IssuanceFilterPlugin) Client(_ *plugin.MuxBroker, c *rpc.Client) (interface{}, error) {
 	return &IssuanceFilterRPCClient{client: c}, nil
+}
+
+// ServeRemoteRPC serves the IssuanceFilter over RPC on the given listener.
+// Remote plugin authors can use this to serve their plugin over RPC. The implementation of the IssuanceFilter is provided by the caller.
+func ServeRemoteRPC(impl IssuanceFilter, ln net.Listener) error {
+	srv := rpc.NewServer()
+	if err := srv.RegisterName("Plugin", &IssuanceFilterRPCServer{Impl: impl}); err != nil {
+		return err
+	}
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			return err
+		}
+		go srv.ServeConn(conn)
+	}
 }
