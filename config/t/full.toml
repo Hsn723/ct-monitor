@@ -11,7 +11,9 @@ scan_interval = 1000
     name = "example.jp"
     match_wildcards = false
     include_subdomains = true
-    filters = ["example-filter"]
+    [[domain.filter]]
+        path = "domain-filter"
+        tls = true
 
 [alert_config]
     mailer_config = "sendgrid"
@@ -19,9 +21,16 @@ scan_interval = 1000
     [position_config]
         filename = "positions.toml"
 
+[[filter]]
+    path = "new-filter"
+    ca_file = "/path/to/filter/ca"
+    cert_file = "/path/to/filter/cert"
+    key_file = "/path/to/filter/key"
+    tls = true
+
 [filter_config]
-    filters = []
-    post_filters = []
+    filters = ["legacy-filter"]
+    post_filters = ["legacy-post-filter"]
 
 [cache_config]
     username = "hoge"

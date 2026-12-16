@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/Hsn723/ct-monitor/filter"
 	"github.com/Hsn723/ct-monitor/mailer"
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/assert"
@@ -27,6 +28,7 @@ func testLoad(t *testing.T, confFile string, expectedConfig *Config, isErrorExpe
 }
 
 func TestLoad(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		title           string
 		file            string
@@ -47,7 +49,12 @@ func TestLoad(t *testing.T) {
 					{
 						Name:              "example.jp",
 						IncludeSubdomains: true,
-						Filters:           []string{"example-filter"},
+						Filters: []filter.Config{
+							{
+								Path: "domain-filter",
+								TLS:  true,
+							},
+						},
 					},
 				},
 				Endpoint:       "dummy.endpoint",
@@ -65,7 +72,29 @@ func TestLoad(t *testing.T) {
 					To:     "to@example.com",
 					APIKey: "hoge",
 				},
-				FilterConfig: FilterConfig{Filters: []string{}, PostFilters: []string{}},
+				FilterConfig: FilterConfig{
+					Filters:     []string{"legacy-filter"},
+					PostFilters: []string{"legacy-post-filter"},
+				},
+				Filters: []filter.Config{
+					{
+						Path:     "new-filter",
+						CAFile:   "/path/to/filter/ca",
+						CertFile: "/path/to/filter/cert",
+						KeyFile:  "/path/to/filter/key",
+						TLS:      true,
+					},
+					{
+						Path:  "legacy-filter",
+						Stage: filter.PreStage,
+						TLS:   false,
+					},
+					{
+						Path:  "legacy-post-filter",
+						Stage: filter.PostStage,
+						TLS:   false,
+					},
+				},
 				MailTemplate: MailTemplate{
 					Subject: "{{.Domain}}の証明書発行を検知しました",
 					Body: `ct-monitorが{{.Domain}}の以下の証明書の発行を検知しました
@@ -129,6 +158,7 @@ SHA256: {{.CertSHA256}}
 	}
 	for _, tc := range cases {
 		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
 			testLoad(t, tc.file, tc.expected, tc.isErrorExpected)
 		})
 	}
@@ -212,7 +242,6 @@ func TestGetMailer(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.title, func(t *testing.T) {
 			t.Parallel()
 			testGetMailer(t, tc.conf, tc.expected)

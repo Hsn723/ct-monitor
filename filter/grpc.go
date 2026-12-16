@@ -2,7 +2,6 @@ package filter
 
 import (
 	"context"
-	"crypto/tls"
 	"net/url"
 	"slices"
 
@@ -24,12 +23,17 @@ var (
 type GRPCIssuanceFilter struct {
 	scheme string
 	target string
+	config Config
 }
 
 func (f *GRPCIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuance, error) {
 	creds := insecure.NewCredentials()
-	if f.scheme == "grpcs" {
-		creds = credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS13})
+	if f.scheme == "grpcs" || f.config.TLS {
+		tlsConfig, err := getTLSConfig(f.config)
+		if err != nil {
+			return issuances, err
+		}
+		creds = credentials.NewTLS(tlsConfig)
 	}
 	conn, err := grpc.NewClient(f.target, grpc.WithTransportCredentials(creds))
 	if err != nil {
@@ -46,17 +50,18 @@ func (f *GRPCIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuance, e
 	return api.IssuancesFromProto(resp.GetIssuances()), nil
 }
 
-func NewGRPCIssuanceFilter(address string) *GRPCIssuanceFilter {
-	if !isGRPCFilter(address) {
+func NewGRPCIssuanceFilter(fc Config) *GRPCIssuanceFilter {
+	if !isGRPCFilter(fc.Path) {
 		return nil
 	}
-	u, err := url.Parse(address)
+	u, err := url.Parse(fc.Path)
 	if err != nil {
 		return nil
 	}
 	return &GRPCIssuanceFilter{
 		scheme: u.Scheme,
 		target: u.Host,
+		config: fc,
 	}
 }
 

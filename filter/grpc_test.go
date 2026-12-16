@@ -59,7 +59,8 @@ func TestGRPCIssuanceFilter(t *testing.T) {
 			}()
 			defer srv.Stop()
 
-			filter := NewGRPCIssuanceFilter("grpc://" + ln.Addr().String())
+			fc := Config{Path: "grpc://" + ln.Addr().String()}
+			filter := NewGRPCIssuanceFilter(fc)
 			require.NotNil(t, filter)
 
 			actual, err := filter.Filter(func() []api.Issuance {
@@ -154,7 +155,8 @@ func TestNewGRPCIssuanceFilter(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			filter := NewGRPCIssuanceFilter(tc.address)
+			fc := Config{Path: tc.address}
+			filter := NewGRPCIssuanceFilter(fc)
 			if tc.expectedScheme == "" && tc.expectedAddr == "" {
 				assert.Nil(t, filter)
 			} else {
