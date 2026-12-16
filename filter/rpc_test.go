@@ -9,33 +9,30 @@ import (
 
 	api "github.com/Hsn723/ct-monitor/api/v1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRemoteRPCFilter(t *testing.T) {
 	t.Parallel()
-	cases := []struct {
-		name      string
-		dropIDs   []uint64
-		inputIDs  []uint64
-		expectIDs []uint64
-	}{
+	cases := []dropIDTestCase{
 		{
-			name:      "NoFiltering",
+			title:     "NoFiltering",
 			dropIDs:   []uint64{},
 			inputIDs:  []uint64{1, 2, 3, 4, 5},
 			expectIDs: []uint64{1, 2, 3, 4, 5},
 		},
 		{
-			name:      "FilterSome",
+			title:     "FilterSome",
 			dropIDs:   []uint64{2, 4},
 			inputIDs:  []uint64{1, 2, 3, 4, 5},
 			expectIDs: []uint64{1, 3, 5},
 		},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
 			ln, err := net.Listen("tcp", "127.0.0.1:0")
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			defer ln.Close()
 
 			go func() {
@@ -91,6 +88,7 @@ func TestIsRemoteRPCFilter(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			actual := isRemoteRPCFilter(tc.address)
 			assert.Equal(t, tc.expected, actual)
 		})
@@ -128,6 +126,7 @@ func TestNewRemoteRPCIssuanceFilter(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			filter := NewRemoteRPCIssuanceFilter(tc.address)
 			if tc.expectedScheme == "" && tc.expectedAddr == "" {
 				assert.Nil(t, filter)

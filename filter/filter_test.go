@@ -53,6 +53,13 @@ var (
 	}
 )
 
+type dropIDTestCase struct {
+	title     string
+	dropIDs   []uint64
+	inputIDs  []uint64
+	expectIDs []uint64
+}
+
 type mockFilter struct {
 	dropIDs []uint64
 }
