@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"crypto/tls"
 	"net"
 	"net/rpc"
 	"net/url"
@@ -48,18 +49,29 @@ func (f *LocalRPCIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuanc
 	return issuanceFilter.Filter(issuances)
 }
 
-func NewLocalRPCIssuanceFilter(command string) *LocalRPCIssuanceFilter {
-	return &LocalRPCIssuanceFilter{command: command}
+func NewLocalRPCIssuanceFilter(fc Config) *LocalRPCIssuanceFilter {
+	return &LocalRPCIssuanceFilter{command: fc.Path}
 }
 
 type RemoteRPCIssuanceFilter struct {
 	network string
 	address string
+	config  Config
 }
 
 func (f *RemoteRPCIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuance, error) {
 	d := &net.Dialer{Timeout: pluginTimeout}
-	conn, err := d.Dial(f.network, f.address)
+	var conn net.Conn
+	var err error
+	if f.config.TLS {
+		tlsConfig, tlsErr := getTLSConfig(f.config)
+		if tlsErr != nil {
+			return issuances, tlsErr
+		}
+		conn, err = tls.Dial(f.network, f.address, tlsConfig)
+	} else {
+		conn, err = d.Dial(f.network, f.address)
+	}
 	if err != nil {
 		return issuances, err
 	}
@@ -73,8 +85,8 @@ func (f *RemoteRPCIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuan
 	return (&IssuanceFilterRPCClient{client: client}).Filter(issuances)
 }
 
-func NewRemoteRPCIssuanceFilter(address string) *RemoteRPCIssuanceFilter {
-	u, err := url.Parse(address)
+func NewRemoteRPCIssuanceFilter(fc Config) *RemoteRPCIssuanceFilter {
+	u, err := url.Parse(fc.Path)
 	if err != nil {
 		return nil
 	}
@@ -90,6 +102,7 @@ func NewRemoteRPCIssuanceFilter(address string) *RemoteRPCIssuanceFilter {
 	return &RemoteRPCIssuanceFilter{
 		network: u.Scheme,
 		address: addr,
+		config:  fc,
 	}
 }
 

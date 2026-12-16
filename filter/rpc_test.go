@@ -127,7 +127,8 @@ func TestNewRemoteRPCIssuanceFilter(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			filter := NewRemoteRPCIssuanceFilter(tc.address)
+			fc := Config{Path: tc.address}
+			filter := NewRemoteRPCIssuanceFilter(fc)
 			if tc.expectedScheme == "" && tc.expectedAddr == "" {
 				assert.Nil(t, filter)
 				return

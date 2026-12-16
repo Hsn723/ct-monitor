@@ -85,20 +85,20 @@ func TestApplyFilters(t *testing.T) {
 	}
 	cases := []struct {
 		title     string
-		filters   []string
+		filters   []Config
 		issuances []api.Issuance
 		expected  []api.Issuance
 		isErr     bool
 	}{
 		{
 			title:     "Empty",
-			filters:   []string{testFilterBin},
+			filters:   []Config{{Path: testFilterBin}},
 			issuances: []api.Issuance{},
 			expected:  []api.Issuance{},
 		},
 		{
 			title:   "Single",
-			filters: []string{testFilterBin},
+			filters: []Config{{Path: testFilterBin}},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
 			},
@@ -108,7 +108,7 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title:   "Multi",
-			filters: []string{testFilterBin},
+			filters: []Config{{Path: testFilterBin}},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
 				dummyIssuanceDev,
@@ -119,13 +119,13 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title:   "NonExisting",
-			filters: []string{"/dev/null"},
+			filters: []Config{{Path: "/dev/null"}},
 			isErr:   true,
 		},
 		{
 			title: "LuaPassthrough",
-			filters: []string{
-				lua("passthrough", luaPassthrough),
+			filters: []Config{
+				{Path: lua("passthrough", luaPassthrough)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -138,16 +138,16 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaEmpty",
-			filters: []string{
-				lua("empty", luaPassthrough),
+			filters: []Config{
+				{Path: lua("empty", luaPassthrough)},
 			},
 			issuances: []api.Issuance{},
 			expected:  []api.Issuance{},
 		},
 		{
 			title: "LuaDropDev",
-			filters: []string{
-				lua("dropdev", luaDropDev),
+			filters: []Config{
+				{Path: lua("dropdev", luaDropDev)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -159,8 +159,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaNoFilterFunction",
-			filters: []string{
-				lua("nofilter", `function notfilter(is) return is end`),
+			filters: []Config{
+				{Path: lua("nofilter", `function notfilter(is) return is end`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -174,8 +174,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaSyntaxError",
-			filters: []string{
-				lua("syntaxerror", `function filter(is`),
+			filters: []Config{
+				{Path: lua("syntaxerror", `function filter(is`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -187,8 +187,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaRuntimeError",
-			filters: []string{
-				lua("runtime", `function filter(is) error("boom") end`),
+			filters: []Config{
+				{Path: lua("runtime", `function filter(is) error("boom") end`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -200,8 +200,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaReturnNonTable",
-			filters: []string{
-				lua("nil", `function filter(is) return nil end`),
+			filters: []Config{
+				{Path: lua("nil", `function filter(is) return nil end`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -213,8 +213,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaSingleIssuanceInsteadOfList",
-			filters: []string{
-				lua("single", `function filter(is) return is[1] end`),
+			filters: []Config{
+				{Path: lua("single", `function filter(is) return is[1] end`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -226,8 +226,8 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "LuaCycle",
-			filters: []string{
-				lua("cycle", `function filter(is) local t = {} t[1] = t return t end`),
+			filters: []Config{
+				{Path: lua("cycle", `function filter(is) local t = {} t[1] = t return t end`)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
@@ -239,7 +239,7 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title:   "LuaNonExisting",
-			filters: []string{"/nonexistent/filter.lua"},
+			filters: []Config{{Path: "/nonexistent/filter.lua"}},
 			issuances: []api.Issuance{
 				dummyIssuanceProd,
 			},
@@ -250,9 +250,9 @@ func TestApplyFilters(t *testing.T) {
 		},
 		{
 			title: "MixFilters",
-			filters: []string{
-				testFilterBin,
-				lua("mixrpclua", luaDropDev),
+			filters: []Config{
+				{Path: testFilterBin},
+				{Path: lua("mixrpclua", luaDropDev)},
 			},
 			issuances: []api.Issuance{
 				dummyIssuanceDev,
@@ -297,13 +297,58 @@ func TestGetFilter(t *testing.T) {
 			filter: "/path/to/local/filter",
 			expect: &LocalRPCIssuanceFilter{},
 		},
+		{
+			title:  "GRPCFilter",
+			filter: "grpc://localhost:50051",
+			expect: &GRPCIssuanceFilter{},
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.title, func(t *testing.T) {
 			t.Parallel()
-			actual := getFilter(tc.filter)
+			fc := Config{Path: tc.filter}
+			actual := getFilter(fc)
 			assert.IsType(t, tc.expect, actual)
+		})
+	}
+}
+
+func TestBuildFilterList(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		title  string
+		global []Config
+		domain []Config
+		expect []Config
+	}{
+		{
+			title:  "NoFilters",
+			expect: []Config{},
+		},
+		{
+			title:  "GlobalFiltersOnly",
+			global: []Config{{Path: "global1", Stage: PostStage}, {Path: "global2"}},
+			expect: []Config{{Path: "global2"}, {Path: "global1", Stage: PostStage}},
+		},
+		{
+			title:  "DomainFiltersOnly",
+			domain: []Config{{Path: "domain1", Stage: PostStage}, {Path: "domain2"}},
+			expect: []Config{{Path: "domain1", Stage: PostStage}, {Path: "domain2"}},
+		},
+		{
+			title:  "GlobalAndDomainFilters",
+			global: []Config{{Path: "global1", Stage: PostStage}, {Path: "global2"}},
+			domain: []Config{{Path: "domain1", Stage: PostStage}, {Path: "domain2"}},
+			expect: []Config{{Path: "global2"}, {Path: "domain1", Stage: PostStage}, {Path: "domain2"}, {Path: "global1", Stage: PostStage}},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
+			actual := BuildFilterList(tc.global, tc.domain)
+			assert.Equal(t, tc.expect, actual)
 		})
 	}
 }

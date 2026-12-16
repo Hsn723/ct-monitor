@@ -22,8 +22,8 @@ type LuaIssuanceFilter struct {
 	path string
 }
 
-func NewLuaIssuanceFilter(name string) *LuaIssuanceFilter {
-	return &LuaIssuanceFilter{path: name}
+func NewLuaIssuanceFilter(fc Config) *LuaIssuanceFilter {
+	return &LuaIssuanceFilter{path: fc.Path}
 }
 
 func (f *LuaIssuanceFilter) Filter(issuances []api.Issuance) ([]api.Issuance, error) {

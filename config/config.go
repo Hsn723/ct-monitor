@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/Hsn723/ct-monitor/filter"
 	"github.com/Hsn723/ct-monitor/mailer"
 	"github.com/spf13/afero"
 	"github.com/spf13/viper"
@@ -62,7 +63,9 @@ type Config struct {
 	// Domains is a list of domain configurations.
 	Domains []DomainConfig `mapstructure:"domain"`
 	// FilterConfig represent filter plugin configuration.
-	FilterConfig FilterConfig `mapstructure:"filter_config"`
+	FilterConfig FilterConfig `mapstructure:"filter_config,omitempty"`
+	// Filters is a list of global filters.
+	Filters []filter.Config `mapstructure:"filter,omitempty"`
 	// SMTP represents the mailer configuration for using plain SMTP.
 	SMTP mailer.SMTPMailer `mapstructure:"smtp"`
 	// ScanInterval is the interval in seconds between scans when running in daemon mode.
@@ -83,7 +86,7 @@ type DomainConfig struct {
 	// If not provided, the global configuration in alert_config is used.
 	Mailer Mailer `mapstructure:"mailer_config"`
 	// Filters is a list of filters to apply specific to this domain. These run after the global filters.
-	Filters []string `mapstructure:"filters"`
+	Filters []filter.Config `mapstructure:"filter"`
 	// MatchWildcards should be set to true to include wildcards.
 	MatchWildcards bool `mapstructure:"match_wildcards"`
 	// IncludeSubdomains should be set to true if subdomains should also be scanned.
@@ -103,7 +106,7 @@ type PositionConfig struct {
 	Filename string `mapstructure:"filename"`
 }
 
-// FilterConfig represents filter plugin configuration.
+// FilterConfig represents filter plugin configuration. It is now deprecated.
 type FilterConfig struct {
 	// Filters are global filters that run before any other filters.
 	Filters []string `mapstructure:"filters"`
@@ -176,7 +179,29 @@ func Load(fs afero.Fs, confFile string) (conf *Config, err error) {
 	if conf.Token == "" {
 		conf.Token = v.GetString(certspotterTokenEnv)
 	}
+	conf.convertLegacyFilters()
 	return conf, nil
+}
+
+func (c *Config) convertLegacyFilters() {
+	if len(c.FilterConfig.Filters) == 0 && len(c.FilterConfig.PostFilters) == 0 {
+		return
+	}
+	if c.Filters == nil {
+		c.Filters = []filter.Config{}
+	}
+	for _, f := range c.FilterConfig.Filters {
+		c.Filters = append(c.Filters, filter.Config{
+			Path:  f,
+			Stage: filter.PreStage,
+		})
+	}
+	for _, f := range c.FilterConfig.PostFilters {
+		c.Filters = append(c.Filters, filter.Config{
+			Path:  f,
+			Stage: filter.PostStage,
+		})
+	}
 }
 
 // GetMailer retrieves a Mailer instance from the configuration.

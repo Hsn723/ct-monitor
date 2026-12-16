@@ -201,9 +201,7 @@ func (m *Monitor) checkIssuances(ctx context.Context, dc config.DomainConfig, c 
 		}
 		slog.Info("observed issuance", "id", issuance.ID, "names", issuance.Domains, "sha256", issuance.CertSHA256)
 	}
-	filterList := append(make([]string, 0), m.config.FilterConfig.Filters...)
-	filterList = append(filterList, dc.Filters...)
-	filterList = append(filterList, m.config.FilterConfig.PostFilters...)
+	filterList := filter.BuildFilterList(m.config.Filters, dc.Filters)
 	issuances, err = filter.ApplyFilters(filterList, issuances)
 	if err != nil {
 		slog.Info("errors encountered running filters", "error", err.Error(), "domain", dc.Name, "filters", filterList)
