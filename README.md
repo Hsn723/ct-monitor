@@ -26,9 +26,16 @@ Plugins can be configured in three different places and are executed in that ord
 - per-domain via the `domain.filters` setting
 - globally via the `filter_config.post_filters` setting
 
-A plugin simply needs to implement the `IssuanceFilter` interface via `net/rpc`.
+A plugin simply needs to implement the `IssuanceFilter` interface. The following plugin types are supported:
 
-For instance, this plugin simply prints out the number of issuances and otherwise does not modify the slice of Issuance objects.
+- Lua plugins (`*.lua`)
+- Local RPC plugins (hashicorp/go-plugin)
+- Remote RPC plugins (`tcp://...`, `unix://...`)
+- gRPC plugins (`grpc://...`, `grpcs://...`)
+
+### go-plugin example
+
+This plugin simply prints out the number of issuances and otherwise does not modify the slice of Issuance objects.
 
 ```go
 package main
