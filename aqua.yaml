@@ -15,3 +15,6 @@ packages:
 - name: kubernetes/kubernetes/kubectl@v1.37.2
 - name: mikefarah/yq@v4.54.3
 - name: uber-go/mock@v0.6.0
+- name: protocolbuffers/protobuf/protoc@v37.0
+- name: grpc/grpc-go/protoc-gen-go-grpc@cmd/protoc-gen-go-grpc/v1.6.2
+- name: protocolbuffers/protobuf-go/protoc-gen-go@v1.36.12

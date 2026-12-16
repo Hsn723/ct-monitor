@@ -35,6 +35,8 @@ func getFilter(filter string) IssuanceFilter {
 		return NewLuaIssuanceFilter(filter)
 	case isRemoteRPCFilter(filter):
 		return NewRemoteRPCIssuanceFilter(filter)
+	case isGRPCFilter(filter):
+		return NewGRPCIssuanceFilter(filter)
 	default:
 		return NewLocalRPCIssuanceFilter(filter)
 	}

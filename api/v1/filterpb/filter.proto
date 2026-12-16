@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package ctmonitor.filter.v1;
+
+option go_package = "github.com/Hsn723/ct-monitor/api/v1/filterpb";
+
+service IssuanceFilter {
+    rpc Filter(FilterRequest) returns (FilterResponse);
+}
+
+message FilterRequest {
+    repeated Issuance issuances = 1;
+}
+
+message FilterResponse {
+    repeated Issuance issuances = 1;
+}
+
+message Issuance {
+    uint64 id = 1;
+    Issuer issuer = 2;
+    PubKey pubkey = 3;
+    Revocation revocation = 4;
+    string not_before = 5;
+    string not_after = 6;
+    string cert_der = 7;
+    string cert_sha256 = 8;
+    string pubkey_sha256 = 9;
+    string tbs_sha256 = 10;
+    string problem_reporting = 11;
+    repeated string dns_names = 12;
+    bool revoked = 13;
+}
+
+message Issuer {
+    Operator operator = 1;
+    string name = 2;
+    string pubkey_sha256 = 3;
+    string friendly_name = 4;
+    string website = 5;
+    repeated string caa_domains = 6;
+}
+
+message Operator {
+    string name = 1;
+    string website = 2;
+}
+
+message PubKey {
+    string type = 1;
+    string curve = 2;
+    int32 bit_length = 3;
+}
+
+message Revocation {
+    string time = 1;
+    optional int32 reason = 2;
+    string checked_at = 3;
+}
