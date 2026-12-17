@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Hsn723/ct-monitor/internal/testutil"
+	"github.com/Hsn723/ct-monitor/internal/util"
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 	"github.com/stretchr/testify/assert"
@@ -117,14 +119,14 @@ func testSMTPSend(t *testing.T, mailer SMTPMailer, backend *mockBackend, allowIn
 	s.Domain = "localhost"
 	s.Addr = addr
 	s.AllowInsecureAuth = allowInsecureAuth
-	caCert, key, err := createTestCA()
+	caCert, key, err := testutil.CreateTestCA()
 	assert.NoError(t, err)
 	if withServerTLS {
-		serverCert, serverKey, err := createServerCert(caCert, key)
+		serverCert, serverKey, err := testutil.CreateServerCert(caCert, key)
 		assert.NoError(t, err)
 		cert, err := tls.LoadX509KeyPair(serverCert.Name(), serverKey.Name())
 		assert.NoError(t, err)
-		pool, err := LoadCACert(caCert.Name())
+		pool, err := util.LoadCACert(caCert.Name())
 		assert.NoError(t, err)
 		tlsConfig := &tls.Config{
 			Certificates: []tls.Certificate{cert},

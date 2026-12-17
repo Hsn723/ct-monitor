@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Hsn723/ct-monitor/internal/util"
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 )
@@ -40,7 +41,7 @@ func (s SMTPMailer) Send(subject, body string) error {
 	msg := strings.NewReader(fmt.Sprintf("To: %s\r\nSubject: %s\r\n\r\n%s\r\n", s.To, subject, body))
 	tos := []string{s.To}
 
-	rootCAs, _ := LoadCACert(s.CaCert)
+	rootCAs, _ := util.LoadCACert(s.CaCert)
 	tlsConfig := &tls.Config{
 		ServerName: s.Server,
 		RootCAs:    rootCAs,
