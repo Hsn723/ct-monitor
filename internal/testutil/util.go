@@ -1,7 +1,4 @@
-//go:build test
-// +build test
-
-package mailer
+package testutil
 
 import (
 	"bytes"
@@ -13,13 +10,10 @@ import (
 	"math/big"
 	"net"
 	"os"
-	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
 )
 
-func createTestCA() (*os.File, *os.File, error) {
+func CreateTestCA() (*os.File, *os.File, error) {
 	ca := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject: pkix.Name{
@@ -79,7 +73,7 @@ func createTestCA() (*os.File, *os.File, error) {
 	return caFile, keyFile, nil
 }
 
-func createServerCert(caCert, caKey *os.File) (*os.File, *os.File, error) {
+func CreateServerCert(caCert, caKey *os.File) (*os.File, *os.File, error) {
 	caPem, err := os.ReadFile(caCert.Name())
 	if err != nil {
 		return nil, nil, err
@@ -154,17 +148,4 @@ func createServerCert(caCert, caKey *os.File) (*os.File, *os.File, error) {
 		return nil, nil, err
 	}
 	return serverCertFile, serverKeyFile, nil
-}
-
-func TestLoadCACert(t *testing.T) {
-	caCert, key, err := createTestCA()
-	defer os.Remove(caCert.Name())
-	defer os.Remove(key.Name())
-	assert.NoError(t, err)
-	pool, err := LoadCACert(caCert.Name())
-	assert.NoError(t, err)
-	assert.NotNil(t, pool)
-	nilPool, err := LoadCACert("hoge")
-	assert.Error(t, err)
-	assert.Nil(t, nilPool)
 }

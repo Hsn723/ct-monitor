@@ -2,13 +2,11 @@ package filter
 
 import (
 	"crypto/tls"
-	"crypto/x509"
-	"fmt"
 	"net"
 	"net/rpc"
-	"os"
 
 	api "github.com/Hsn723/ct-monitor/api/v1"
+	"github.com/Hsn723/ct-monitor/internal/util"
 	"github.com/hashicorp/go-plugin"
 )
 
@@ -80,22 +78,10 @@ func ServeRemoteRPC(impl IssuanceFilter, ln net.Listener) error {
 	}
 }
 
-func loadCertPool(caFile string) (*x509.CertPool, error) {
-	certPool := x509.NewCertPool()
-	caCert, err := os.ReadFile(caFile)
-	if err != nil {
-		return nil, err
-	}
-	if ok := certPool.AppendCertsFromPEM(caCert); !ok {
-		return nil, fmt.Errorf("failed to append CA certificate from %s", caFile)
-	}
-	return certPool, nil
-}
-
 func getTLSConfig(fc Config) (*tls.Config, error) {
 	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS13}
 	if fc.CAFile != "" {
-		certPool, err := loadCertPool(fc.CAFile)
+		certPool, err := util.LoadCACert(fc.CAFile)
 		if err != nil {
 			return nil, err
 		}
