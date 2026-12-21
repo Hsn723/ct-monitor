@@ -31,7 +31,7 @@ jobs:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: ${{ env.go-version }}
-    - uses: hsn723/actions/.github/actions/setup-aqua@c50290a364a03bbea5489416c230ffd60e1dbbe8 # v1.0.53
+    - uses: hsn723/actions/.github/actions/setup-aqua@043fea620b85fd1cd7c35b13981847839afc1b06 # v1.0.54
     - name: Test
       run: make test
   kindtest:
